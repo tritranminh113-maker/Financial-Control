@@ -6,7 +6,8 @@
     <meta name="theme-color" content="#0F172A">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Sổ Thu Chi & Tiền Chợ • Supabase Cloud</title>
+    <title><link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2382/2382461.png">Sổ Thu Chi & Tiền Chợ • Supabase Cloud</title>
 
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2519,5 +2520,9 @@
             fetchAllFromSupabase(true);
         });
     </script>
-</body>
+</body><script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+</script>
 </html>
