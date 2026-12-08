@@ -76,19 +76,12 @@
             background: #334155;
             border-radius: 9999px;
         }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
         @keyframes fadeSlideUp {
             from { opacity: 0; transform: translateY(6px); }
             to { opacity: 1; transform: translateY(0); }
         }
         .tab-panel-animate {
-            animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            animation: fadeSlideUp 0.16s cubic-bezier(0.16, 1, 0.3, 1);
         }
         @keyframes pulseSubtle {
             0%, 100% { opacity: 1; }
@@ -165,7 +158,7 @@
                     <button type="button" id="toggle-change-pin-btn" class="text-xs text-teal-400 hover:text-teal-300 font-medium transition-colors">
                         Đổi mã PIN mới
                     </button>
-                    <span class="text-[11px] text-slate-500">Đồng bộ Cloud</span>
+                    <span class="text-[11px] text-slate-500">6 chữ số</span>
                 </div>
                 <button type="submit" class="w-full min-h-[46px] px-4 rounded-xl bg-accent-teal hover:bg-accent-tealHover text-white font-semibold text-sm active:scale-[0.99] transition-all">
                     Xác nhận mở khóa
@@ -174,7 +167,7 @@
 
             <!-- Form Đổi PIN -->
             <form id="pin-change-form" class="hidden space-y-3 pt-3 border-t border-white/[0.08]">
-                <p class="text-xs font-medium text-slate-300">Thiết lập mã PIN mới (Lưu trực tiếp lên Supabase)</p>
+                <p class="text-xs font-medium text-slate-300">Thiết lập mã PIN mới</p>
                 <input type="password" id="old-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN hiện tại"
                     class="w-full py-2.5 px-3.5 rounded-xl bg-surface-base border border-white/[0.08] text-slate-100 text-sm tracking-widest focus:outline-none focus:border-teal-500/70">
                 <input type="password" id="new-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN mới (6 số)"
@@ -224,7 +217,7 @@
                             <h1 class="text-base font-semibold text-slate-100 tracking-tight leading-tight truncate">Sổ Thu Chi</h1>
                             <span id="sync-indicator" class="hidden items-center gap-1 text-[10px] font-medium text-teal-300 bg-teal-500/15 border border-teal-400/25 px-2 py-0.5 rounded-full sync-pulse shrink-0">
                                 <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
-                                <span>Đang đồng bộ...</span>
+                                <span>Đồng bộ...</span>
                             </span>
                             <span id="offline-badge" class="hidden items-center gap-1 text-[10px] font-medium text-amber-300 bg-amber-500/12 border border-amber-400/25 px-2 py-0.5 rounded-full shrink-0" title="Đang lưu trữ cục bộ trên thiết bị">
                                 <span>Lưu cục bộ</span>
@@ -858,7 +851,7 @@
     <!-- JavaScript Application Logic -->
     <script>
         // ==========================================
-        // 1. CẤU HÌNH SUPABASE CLOUD & FALLBACK CỤC BỘ
+        // 1. CẤU HÌNH SUPABASE CLOUD & TIMEOUT NHANH
         // ==========================================
         const DEFAULT_SUPABASE_URL = 'https://qejyobhvwvxyhshfptem.supabase.co';
         const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFlanlvYmh2d3Z4eWhzaGZwdGVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMTE1MDgsImV4cCI6MjA5MDU4NzUwOH0.b58J82e7gF-U20Q8OlyfM5M_m12t604Z66W7M-A1v4E';
@@ -869,6 +862,13 @@
 
         let supabaseClient = null;
         let isCloudAvailable = false;
+
+        function fetchWithTimeout(resource, options = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3000);
+            return fetch(resource, { ...options, signal: controller.signal })
+                .finally(() => clearTimeout(timer));
+        }
 
         function getSupabaseConfig() {
             try {
@@ -883,7 +883,9 @@
             supabaseClient = null;
             try {
                 if (window.supabase && cfg.url && cfg.url.startsWith('http') && cfg.key) {
-                    supabaseClient = window.supabase.createClient(cfg.url.trim(), cfg.key.trim());
+                    supabaseClient = window.supabase.createClient(cfg.url.trim(), cfg.key.trim(), {
+                        global: { fetch: fetchWithTimeout }
+                    });
                 }
             } catch (err) {
                 supabaseClient = null;
@@ -1177,7 +1179,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', '-translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 2600);
+            }, 2400);
         }
 
         function openConfirmModal(title, desc, onConfirm) {
@@ -1206,7 +1208,7 @@
         });
 
         // ==========================================
-        // 6. KẾT NỐI SUPABASE + DỰ PHÒNG LOCALSTORAGE
+        // 6. KẾT NỐI SUPABASE + DỰ PHÒNG LOCALSTORAGE (NON-BLOCKING)
         // ==========================================
         function updateConnectionBadges(cloudOk) {
             isCloudAvailable = cloudOk;
@@ -1268,22 +1270,17 @@
                     currentCloudPin = String(data.value).trim();
                     localStorage.setItem(PIN_STORAGE_KEY, currentCloudPin);
                 } else if (!error && !data) {
-                    // Tự động khởi tạo dòng pin_code mặc định nếu bảng trống
-                    await supabaseClient
+                    supabaseClient
                         .from('cai_dat')
-                        .upsert([{ key: 'pin_code', value: currentCloudPin }], { onConflict: 'key' });
+                        .upsert([{ key: 'pin_code', value: currentCloudPin }], { onConflict: 'key' })
+                        .then(() => {});
                 }
-            } catch (e) {
-                // Giữ nguyên giá trị hiện tại nếu bảng cai_dat chưa sẵn sàng
-            }
+            } catch (e) {}
         }
 
         async function fetchAllFromSupabase(silent = false) {
             if (!supabaseClient) {
-                loadLocalBackupData();
                 updateConnectionBadges(false);
-                renderGroceryView();
-                if (isPersonalUnlocked) renderDashboard();
                 return;
             }
 
@@ -1292,14 +1289,14 @@
                 const [groceryRes, txRes] = await Promise.all([
                     supabaseClient
                         .from('tien_cho')
-                        .select('*')
+                        .select('id, so_tien, nguoi_mua, ngay, ghi_chu, anh_hoa_don')
                         .order('ngay', { ascending: false })
-                        .order('id', { ascending: false }),
+                        .limit(150),
                     supabaseClient
                         .from('giao_dich')
-                        .select('*')
+                        .select('id, loai, so_tien, danh_muc, ghi_chu, ngay')
                         .order('ngay', { ascending: false })
-                        .order('id', { ascending: false }),
+                        .limit(300),
                     loadCloudPin()
                 ]);
 
@@ -1331,14 +1328,9 @@
                     renderDashboard();
                 }
             } catch (err) {
-                loadLocalBackupData();
                 updateConnectionBadges(false);
-                renderGroceryView();
-                if (isPersonalUnlocked) {
-                    renderDashboard();
-                }
                 if (!silent) {
-                    showToast('Đang dùng bộ nhớ cục bộ (Chưa kết nối được Supabase)', 'warning');
+                    showToast('Đang dùng bộ nhớ cục bộ (Mạng chậm hoặc chặn Cloud)', 'warning');
                 }
             } finally {
                 setSyncing(false);
@@ -1362,28 +1354,21 @@
                 return false;
             }
 
-            setSyncing(true);
-            try {
-                if (supabaseClient) {
-                    const { error } = await supabaseClient
-                        .from('cai_dat')
-                        .upsert([{ key: 'pin_code', value: newPin }], { onConflict: 'key' });
+            // Cập nhật ngay lập tức trên máy để phản hồi 0ms
+            currentCloudPin = newPin;
+            localStorage.setItem(PIN_STORAGE_KEY, newPin);
+            showToast('Đã đổi mã PIN thành công!', 'success');
 
-                    if (error) throw error;
-                }
-                currentCloudPin = newPin;
-                localStorage.setItem(PIN_STORAGE_KEY, newPin);
-                showToast('Đã đổi mã PIN thành công!', 'success');
-                return true;
-            } catch (err) {
-                // Nếu lỗi kết nối Supabase vẫn lưu cục bộ để người dùng dùng được ngay
-                currentCloudPin = newPin;
-                localStorage.setItem(PIN_STORAGE_KEY, newPin);
-                showToast('Đã lưu mã PIN mới trên máy (Lỗi đồng bộ Cloud: ' + (err.message || 'Kiểm tra bảng cai_dat') + ')', 'warning');
-                return true;
-            } finally {
-                setSyncing(false);
+            // Đồng bộ ngầm lên Supabase
+            if (supabaseClient) {
+                setSyncing(true);
+                supabaseClient
+                    .from('cai_dat')
+                    .upsert([{ key: 'pin_code', value: newPin }], { onConflict: 'key' })
+                    .then(() => setSyncing(false))
+                    .catch(() => setSyncing(false));
             }
+            return true;
         }
 
         function applyAccessMode() {
@@ -1418,18 +1403,20 @@
             }
         }
 
-        pinLockToggleBtn.addEventListener('click', async () => {
+        // Mở modal ngay lập tức không chờ mạng
+        pinLockToggleBtn.addEventListener('click', () => {
             if (isPersonalUnlocked) {
                 isPersonalUnlocked = false;
                 applyAccessMode();
                 showToast('Đã khóa lại chế độ cá nhân!', 'success');
             } else {
-                await loadCloudPin();
                 pinCodeInputEl.value = '';
                 pinChangeFormEl.classList.add('hidden');
                 pinModalEl.classList.remove('hidden');
                 pinModalEl.classList.add('flex');
-                setTimeout(() => pinCodeInputEl.focus(), 80);
+                setTimeout(() => pinCodeInputEl.focus(), 50);
+                // Đồng bộ ngầm mã PIN mới nhất từ cloud nếu có
+                loadCloudPin();
             }
         });
 
@@ -1446,7 +1433,7 @@
         toggleChangePinBtn.addEventListener('click', () => {
             pinChangeFormEl.classList.toggle('hidden');
             if (!pinChangeFormEl.classList.contains('hidden')) {
-                setTimeout(() => oldPinInputEl.focus(), 60);
+                setTimeout(() => oldPinInputEl.focus(), 50);
             }
         });
 
@@ -1582,7 +1569,7 @@
         }
 
         // ==========================================
-        // 10. TAB TIỀN CHỢ (NÉN ẢNH + SUPABASE + REALTIME MTD)
+        // 10. TAB TIỀN CHỢ (OPTIMISTIC UI + NÉN ẢNH + SUPABASE)
         // ==========================================
         function compressReceiptImage(file) {
             return new Promise((resolve, reject) => {
@@ -1708,70 +1695,58 @@
                 buyerName = customName;
             }
 
-            setSyncing(true);
-            let savedToCloud = false;
-            try {
-                if (supabaseClient) {
-                    const payload = {
-                        id: 'tc_' + Date.now(),
+            const newId = 'tc_' + Date.now();
+            const receiptData = compressedReceiptBase64 || '';
+            const normalizedBuyer = normalizeBuyerName(buyerName);
+
+            // Hiển thị ngay lập tức (0ms độ trễ)
+            groceryItems.unshift({
+                id: newId,
+                amount: amount,
+                buyer: normalizedBuyer,
+                date: date,
+                note: note,
+                receiptImage: receiptData
+            });
+            saveLocalBackupData();
+
+            const itemMonth = date.substring(0, 7);
+            if (monthFilterEl.value !== itemMonth) {
+                monthFilterEl.value = itemMonth;
+            }
+
+            groceryAmountInputEl.value = '';
+            groceryNoteInputEl.value = '';
+            customBuyerInputEl.value = '';
+            compressedReceiptBase64 = '';
+            groceryReceiptInputEl.value = '';
+            receiptPreviewBoxEl.classList.add('hidden');
+            receiptPreviewBoxEl.classList.remove('flex');
+
+            renderGroceryView();
+            showToast('Đã lưu hóa đơn đi chợ!', 'success');
+
+            // Đẩy ngầm lên Supabase
+            if (supabaseClient) {
+                setSyncing(true);
+                supabaseClient
+                    .from('tien_cho')
+                    .insert([{
+                        id: newId,
                         so_tien: amount,
-                        nguoi_mua: buyerName,
+                        nguoi_mua: normalizedBuyer,
                         ngay: date,
                         ghi_chu: note,
-                        anh_hoa_don: compressedReceiptBase64 || null
-                    };
-
-                    const { data, error } = await supabaseClient
-                        .from('tien_cho')
-                        .insert([payload])
-                        .select();
-
-                    if (error) throw error;
-
-                    if (data && data[0]) {
-                        groceryItems.unshift({
-                            id: data[0].id,
-                            amount: Number(data[0].so_tien),
-                            buyer: normalizeBuyerName(data[0].nguoi_mua),
-                            date: data[0].ngay,
-                            note: data[0].ghi_chu || '',
-                            receiptImage: data[0].anh_hoa_don || ''
-                        });
-                    }
-                    savedToCloud = true;
-                    updateConnectionBadges(true);
-                } else {
-                    throw new Error('Offline mode');
-                }
-            } catch (err) {
-                groceryItems.unshift({
-                    id: 'local_' + Date.now(),
-                    amount: amount,
-                    buyer: normalizeBuyerName(buyerName),
-                    date: date,
-                    note: note,
-                    receiptImage: compressedReceiptBase64 || ''
-                });
-                updateConnectionBadges(false);
-            } finally {
-                saveLocalBackupData();
-
-                const itemMonth = date.substring(0, 7);
-                if (monthFilterEl.value !== itemMonth) {
-                    monthFilterEl.value = itemMonth;
-                }
-
-                groceryAmountInputEl.value = '';
-                groceryNoteInputEl.value = '';
-                customBuyerInputEl.value = '';
-                compressedReceiptBase64 = '';
-                groceryReceiptInputEl.value = '';
-                receiptPreviewBoxEl.classList.add('hidden');
-                receiptPreviewBoxEl.classList.remove('flex');
-
-                renderGroceryView();
-                setSyncing(false);
-                showToast(savedToCloud ? 'Đã lưu hóa đơn lên đám mây!' : 'Đã lưu hóa đơn vào máy!', 'success');
+                        anh_hoa_don: receiptData || null
+                    }])
+                    .then(({ error }) => {
+                        updateConnectionBadges(!error);
+                        setSyncing(false);
+                    })
+                    .catch(() => {
+                        updateConnectionBadges(false);
+                        setSyncing(false);
+                    });
             }
         });
 
@@ -1919,31 +1894,27 @@
             openConfirmModal(
                 'Xóa khoản đi chợ',
                 'Bạn có chắc chắn muốn xóa hóa đơn đi chợ này không?',
-                async () => {
-                    setSyncing(true);
-                    try {
-                        if (supabaseClient && isCloudAvailable && !String(id).startsWith('local_')) {
-                            const { error } = await supabaseClient
-                                .from('tien_cho')
-                                .delete()
-                                .eq('id', id);
+                () => {
+                    groceryItems = groceryItems.filter(g => String(g.id) !== String(id));
+                    saveLocalBackupData();
+                    renderGroceryView();
+                    showToast('Đã xóa khoản đi chợ!', 'delete');
 
-                            if (error) throw error;
-                        }
-                    } catch (err) {
-                    } finally {
-                        groceryItems = groceryItems.filter(g => String(g.id) !== String(id));
-                        saveLocalBackupData();
-                        renderGroceryView();
-                        setSyncing(false);
-                        showToast('Đã xóa khoản đi chợ!', 'delete');
+                    if (supabaseClient) {
+                        setSyncing(true);
+                        supabaseClient
+                            .from('tien_cho')
+                            .delete()
+                            .eq('id', id)
+                            .then(() => setSyncing(false))
+                            .catch(() => setSyncing(false));
                     }
                 }
             );
         };
 
         // ==========================================
-        // 11. TAB NHẬP GIAO DỊCH CÁ NHÂN
+        // 11. TAB NHẬP GIAO DỊCH CÁ NHÂN (OPTIMISTIC UI)
         // ==========================================
         function getCategoryIconKey(categoryName, type) {
             const list = categories[type] || [];
@@ -2049,7 +2020,7 @@
             amountInputEl.focus();
         });
 
-        formEl.addEventListener('submit', async (e) => {
+        formEl.addEventListener('submit', (e) => {
             e.preventDefault();
 
             const selectedType = document.querySelector('input[name="type"]:checked').value;
@@ -2096,67 +2067,53 @@
                 return;
             }
 
-            setSyncing(true);
-            let savedToCloud = false;
-            try {
-                if (supabaseClient) {
-                    const payload = {
-                        id: 'gd_' + Date.now(),
+            const newId = 'gd_' + Date.now();
+
+            // Hiển thị ngay lập tức (0ms)
+            transactions.unshift({
+                id: newId,
+                type: selectedType,
+                amount: amount,
+                category: finalCategory,
+                note: note,
+                date: date
+            });
+            saveLocalBackupData();
+
+            const txMonth = date.substring(0, 7);
+            if (monthFilterEl.value !== txMonth) {
+                monthFilterEl.value = txMonth;
+            }
+
+            amountInputEl.value = '';
+            noteInputEl.value = '';
+            customCategoryInputEl.value = '';
+
+            renderCategoryGrid(selectedType);
+            renderDashboard();
+            showToast('Đã lưu giao dịch!', 'success');
+
+            // Đồng bộ ngầm lên Supabase
+            if (supabaseClient) {
+                setSyncing(true);
+                supabaseClient
+                    .from('giao_dich')
+                    .insert([{
+                        id: newId,
                         loai: selectedType,
                         so_tien: amount,
                         danh_muc: finalCategory,
                         ghi_chu: note,
                         ngay: date
-                    };
-
-                    const { data, error } = await supabaseClient
-                        .from('giao_dich')
-                        .insert([payload])
-                        .select();
-
-                    if (error) throw error;
-
-                    if (data && data[0]) {
-                        transactions.unshift({
-                            id: data[0].id,
-                            type: data[0].loai,
-                            amount: Number(data[0].so_tien),
-                            category: data[0].danh_muc,
-                            note: data[0].ghi_chu || '',
-                            date: data[0].ngay
-                        });
-                    }
-                    savedToCloud = true;
-                    updateConnectionBadges(true);
-                } else {
-                    throw new Error('Offline mode');
-                }
-            } catch (err) {
-                transactions.unshift({
-                    id: 'local_' + Date.now(),
-                    type: selectedType,
-                    amount: amount,
-                    category: finalCategory,
-                    note: note,
-                    date: date
-                });
-                updateConnectionBadges(false);
-            } finally {
-                saveLocalBackupData();
-
-                const txMonth = date.substring(0, 7);
-                if (monthFilterEl.value !== txMonth) {
-                    monthFilterEl.value = txMonth;
-                }
-
-                amountInputEl.value = '';
-                noteInputEl.value = '';
-                customCategoryInputEl.value = '';
-
-                renderCategoryGrid(selectedType);
-                renderDashboard();
-                setSyncing(false);
-                showToast(savedToCloud ? 'Đã đồng bộ giao dịch lên đám mây!' : 'Đã lưu giao dịch vào máy!', 'success');
+                    }])
+                    .then(({ error }) => {
+                        updateConnectionBadges(!error);
+                        setSyncing(false);
+                    })
+                    .catch(() => {
+                        updateConnectionBadges(false);
+                        setSyncing(false);
+                    });
             }
         });
 
@@ -2482,24 +2439,20 @@
             openConfirmModal(
                 'Xóa giao dịch',
                 'Bạn có chắc chắn muốn xóa giao dịch này không? Dữ liệu tổng hợp sẽ được tính lại.',
-                async () => {
-                    setSyncing(true);
-                    try {
-                        if (supabaseClient && isCloudAvailable && !String(id).startsWith('local_')) {
-                            const { error } = await supabaseClient
-                                .from('giao_dich')
-                                .delete()
-                                .eq('id', id);
+                () => {
+                    transactions = transactions.filter(tx => String(tx.id) !== String(id));
+                    saveLocalBackupData();
+                    renderDashboard();
+                    showToast('Đã xóa giao dịch!', 'delete');
 
-                            if (error) throw error;
-                        }
-                    } catch (err) {
-                    } finally {
-                        transactions = transactions.filter(tx => String(tx.id) !== String(id));
-                        saveLocalBackupData();
-                        renderDashboard();
-                        setSyncing(false);
-                        showToast('Đã xóa giao dịch!', 'delete');
+                    if (supabaseClient) {
+                        setSyncing(true);
+                        supabaseClient
+                            .from('giao_dich')
+                            .delete()
+                            .eq('id', id)
+                            .then(() => setSyncing(false))
+                            .catch(() => setSyncing(false));
                     }
                 }
             );
@@ -2552,14 +2505,18 @@
         });
 
         // ==========================================
-        // 15. KHỞI CHẠY ỨNG DỤNG
+        // 15. KHỞI CHẠY ỨNG DỤNG TỨC THÌ (KHÔNG CHỜ MẠNG)
         // ==========================================
-        window.addEventListener('DOMContentLoaded', async () => {
+        window.addEventListener('DOMContentLoaded', () => {
             initDefaultDates();
             loadLocalCategories();
+            loadLocalBackupData();
             renderCategoryGrid('expense');
             applyAccessMode();
-            await fetchAllFromSupabase(true);
+            renderGroceryView();
+
+            // Đồng bộ ngầm với Supabase phía sau
+            fetchAllFromSupabase(true);
         });
     </script>
 </body>
