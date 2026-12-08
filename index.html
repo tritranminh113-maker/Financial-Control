@@ -143,7 +143,7 @@
                     </div>
                     <div>
                         <h3 class="text-base font-semibold text-slate-100">Mở khóa tài khoản cá nhân</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Nhập mã PIN 6 số (mặc định: 123456)</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Nhập mã PIN 6 số để mở các tab riêng tư</p>
                     </div>
                 </div>
                 <button type="button" id="close-pin-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/[0.06]">
@@ -163,9 +163,9 @@
                 </div>
                 <div class="flex items-center justify-between">
                     <button type="button" id="toggle-change-pin-btn" class="text-xs text-teal-400 hover:text-teal-300 font-medium transition-colors">
-                        Đổi mã PIN trên thiết bị này
+                        Đổi mã PIN mới
                     </button>
-                    <span class="text-[11px] text-slate-500">6 chữ số</span>
+                    <span class="text-[11px] text-slate-500">Đồng bộ Cloud</span>
                 </div>
                 <button type="submit" class="w-full min-h-[46px] px-4 rounded-xl bg-accent-teal hover:bg-accent-tealHover text-white font-semibold text-sm active:scale-[0.99] transition-all">
                     Xác nhận mở khóa
@@ -174,12 +174,12 @@
 
             <!-- Form Đổi PIN -->
             <form id="pin-change-form" class="hidden space-y-3 pt-3 border-t border-white/[0.08]">
-                <p class="text-xs font-medium text-slate-300">Thiết lập mã PIN mới (lưu trên trình duyệt)</p>
+                <p class="text-xs font-medium text-slate-300">Thiết lập mã PIN mới (Lưu trực tiếp lên Supabase)</p>
                 <input type="password" id="old-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN hiện tại"
                     class="w-full py-2.5 px-3.5 rounded-xl bg-surface-base border border-white/[0.08] text-slate-100 text-sm tracking-widest focus:outline-none focus:border-teal-500/70">
                 <input type="password" id="new-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN mới (6 số)"
                     class="w-full py-2.5 px-3.5 rounded-xl bg-surface-base border border-white/[0.08] text-slate-100 text-sm tracking-widest focus:outline-none focus:border-teal-500/70">
-                <button type="submit" class="w-full min-h-[42px] px-4 rounded-xl bg-white/[0.08] hover:bg-white/[0.12] text-slate-100 font-medium text-xs transition-all">
+                <button type="submit" id="save-new-pin-btn" class="w-full min-h-[42px] px-4 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/30 text-teal-200 font-medium text-xs transition-all">
                     Lưu mã PIN mới
                 </button>
             </form>
@@ -742,7 +742,7 @@
         </section>
 
         <!-- =========================================================
-             TAB 3 (CÁ NHÂN): QUẢN LÝ DANH MỤC & CẤU HÌNH CLOUD
+             TAB 3 (CÁ NHÂN): QUẢN LÝ DANH MỤC, MÃ PIN & CẤU HÌNH CLOUD
              ========================================================= -->
         <section id="tab-categories" class="tab-panel tab-panel-animate hidden space-y-5">
             <div class="bg-surface-card p-4 sm:p-6 rounded-2xl border border-white/[0.08]">
@@ -799,6 +799,23 @@
                     </div>
                     <div id="manage-income-categories" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
                 </div>
+            </div>
+
+            <!-- Đổi Mã PIN Bảo Mật (Đồng bộ Supabase) -->
+            <div class="bg-surface-card p-4 sm:p-6 rounded-2xl border border-white/[0.08] space-y-4">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-100">Đổi Mã PIN Cá Nhân</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Mã PIN được đồng bộ lên Supabase cho tất cả thiết bị của bạn</p>
+                </div>
+                <form id="settings-pin-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="password" id="settings-old-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN hiện tại"
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-base border border-white/[0.08] text-slate-100 text-sm tracking-widest focus:outline-none focus:border-teal-500/70">
+                    <input type="password" id="settings-new-pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Mã PIN mới (6 số)"
+                        class="min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-base border border-white/[0.08] text-slate-100 text-sm tracking-widest focus:outline-none focus:border-teal-500/70">
+                    <button type="submit" class="min-h-[44px] px-4 rounded-xl bg-accent-teal hover:bg-accent-tealHover text-white font-semibold text-xs sm:text-sm transition-all">
+                        Cập nhật PIN
+                    </button>
+                </form>
             </div>
 
             <!-- Cấu Hình Kết Nối Supabase Đám Mây -->
@@ -960,6 +977,7 @@
         let expenseChartInstance = null;
         let pendingConfirmCallback = null;
 
+        let currentCloudPin = localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
         let isPersonalUnlocked = false;
         let activeTab = 'grocery';
         let selectedCategory = 'Ăn uống';
@@ -999,6 +1017,9 @@
         const pinChangeFormEl = document.getElementById('pin-change-form');
         const oldPinInputEl = document.getElementById('old-pin-input');
         const newPinInputEl = document.getElementById('new-pin-input');
+        const settingsPinFormEl = document.getElementById('settings-pin-form');
+        const settingsOldPinEl = document.getElementById('settings-old-pin');
+        const settingsNewPinEl = document.getElementById('settings-new-pin');
 
         // Grocery Tab Elements
         const groceryMonthTotalEl = document.getElementById('grocery-month-total');
@@ -1234,6 +1255,29 @@
             } catch (e) {}
         }
 
+        async function loadCloudPin() {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('cai_dat')
+                    .select('value')
+                    .eq('key', 'pin_code')
+                    .maybeSingle();
+
+                if (!error && data && data.value && /^\d{6}$/.test(String(data.value).trim())) {
+                    currentCloudPin = String(data.value).trim();
+                    localStorage.setItem(PIN_STORAGE_KEY, currentCloudPin);
+                } else if (!error && !data) {
+                    // Tự động khởi tạo dòng pin_code mặc định nếu bảng trống
+                    await supabaseClient
+                        .from('cai_dat')
+                        .upsert([{ key: 'pin_code', value: currentCloudPin }], { onConflict: 'key' });
+                }
+            } catch (e) {
+                // Giữ nguyên giá trị hiện tại nếu bảng cai_dat chưa sẵn sàng
+            }
+        }
+
         async function fetchAllFromSupabase(silent = false) {
             if (!supabaseClient) {
                 loadLocalBackupData();
@@ -1255,7 +1299,8 @@
                         .from('giao_dich')
                         .select('*')
                         .order('ngay', { ascending: false })
-                        .order('id', { ascending: false })
+                        .order('id', { ascending: false }),
+                    loadCloudPin()
                 ]);
 
                 if (groceryRes.error) throw groceryRes.error;
@@ -1304,7 +1349,41 @@
         // 7. HỆ THỐNG BẢO MẬT MÃ PIN & PHÂN QUYỀN TAB
         // ==========================================
         function getSavedPin() {
-            return localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
+            return currentCloudPin || localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
+        }
+
+        async function updatePinEverywhere(oldPin, newPin) {
+            if (oldPin !== getSavedPin()) {
+                showToast('Mã PIN hiện tại không đúng!', 'error');
+                return false;
+            }
+            if (!/^\d{6}$/.test(newPin)) {
+                showToast('Mã PIN mới phải gồm đúng 6 chữ số (0-9)!', 'warning');
+                return false;
+            }
+
+            setSyncing(true);
+            try {
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from('cai_dat')
+                        .upsert([{ key: 'pin_code', value: newPin }], { onConflict: 'key' });
+
+                    if (error) throw error;
+                }
+                currentCloudPin = newPin;
+                localStorage.setItem(PIN_STORAGE_KEY, newPin);
+                showToast('Đã đổi mã PIN thành công!', 'success');
+                return true;
+            } catch (err) {
+                // Nếu lỗi kết nối Supabase vẫn lưu cục bộ để người dùng dùng được ngay
+                currentCloudPin = newPin;
+                localStorage.setItem(PIN_STORAGE_KEY, newPin);
+                showToast('Đã lưu mã PIN mới trên máy (Lỗi đồng bộ Cloud: ' + (err.message || 'Kiểm tra bảng cai_dat') + ')', 'warning');
+                return true;
+            } finally {
+                setSyncing(false);
+            }
         }
 
         function applyAccessMode() {
@@ -1339,12 +1418,13 @@
             }
         }
 
-        pinLockToggleBtn.addEventListener('click', () => {
+        pinLockToggleBtn.addEventListener('click', async () => {
             if (isPersonalUnlocked) {
                 isPersonalUnlocked = false;
                 applyAccessMode();
                 showToast('Đã khóa lại chế độ cá nhân!', 'success');
             } else {
+                await loadCloudPin();
                 pinCodeInputEl.value = '';
                 pinChangeFormEl.classList.add('hidden');
                 pinModalEl.classList.remove('hidden');
@@ -1365,6 +1445,9 @@
 
         toggleChangePinBtn.addEventListener('click', () => {
             pinChangeFormEl.classList.toggle('hidden');
+            if (!pinChangeFormEl.classList.contains('hidden')) {
+                setTimeout(() => oldPinInputEl.focus(), 60);
+            }
         });
 
         pinVerifyFormEl.addEventListener('submit', (e) => {
@@ -1384,24 +1467,31 @@
             }
         });
 
-        pinChangeFormEl.addEventListener('submit', (e) => {
+        pinChangeFormEl.addEventListener('submit', async (e) => {
             e.preventDefault();
             const oldPin = oldPinInputEl.value.trim();
             const newPin = newPinInputEl.value.trim();
-            if (oldPin !== getSavedPin()) {
-                showToast('Mã PIN hiện tại không đúng!', 'error');
-                return;
+            const ok = await updatePinEverywhere(oldPin, newPin);
+            if (ok) {
+                oldPinInputEl.value = '';
+                newPinInputEl.value = '';
+                pinChangeFormEl.classList.add('hidden');
+                pinCodeInputEl.value = newPin;
             }
-            if (!/^\d{6}$/.test(newPin)) {
-                showToast('Mã PIN mới phải gồm đúng 6 chữ số!', 'warning');
-                return;
-            }
-            localStorage.setItem(PIN_STORAGE_KEY, newPin);
-            oldPinInputEl.value = '';
-            newPinInputEl.value = '';
-            pinChangeFormEl.classList.add('hidden');
-            showToast('Đã cập nhật mã PIN mới trên thiết bị!', 'success');
         });
+
+        if (settingsPinFormEl) {
+            settingsPinFormEl.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const oldPin = settingsOldPinEl.value.trim();
+                const newPin = settingsNewPinEl.value.trim();
+                const ok = await updatePinEverywhere(oldPin, newPin);
+                if (ok) {
+                    settingsOldPinEl.value = '';
+                    settingsNewPinEl.value = '';
+                }
+            });
+        }
 
         // ==========================================
         // 8. CHUYỂN ĐỔI TAB
@@ -1623,6 +1713,7 @@
             try {
                 if (supabaseClient) {
                     const payload = {
+                        id: 'tc_' + Date.now(),
                         so_tien: amount,
                         nguoi_mua: buyerName,
                         ngay: date,
@@ -2010,6 +2101,7 @@
             try {
                 if (supabaseClient) {
                     const payload = {
+                        id: 'gd_' + Date.now(),
                         loai: selectedType,
                         so_tien: amount,
                         danh_muc: finalCategory,
