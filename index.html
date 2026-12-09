@@ -4,8 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#0F172A">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Sổ Thu Chi">
+    <meta name="application-name" content="Sổ Thu Chi">
+    <link id="pwa-apple-touch-icon" rel="apple-touch-icon" href="">
+    <link id="pwa-manifest-link" rel="manifest" href="">
     <title>Sổ Thu Chi & Tiền Chợ • Supabase Cloud</title>
 
     <!-- Google Fonts: Inter -->
@@ -2612,7 +2617,101 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         // ==========================================
         // 16. KHỞI CHẠY ỨNG DỤNG
         // ==========================================
+        // 16. KHỞI CHẠY ỨNG DỤNG & KÍCH HOẠT CHUẨN PWA
+        // ==========================================
+        function setupPWAFeatures() {
+            try {
+                // 1. Tạo icon ứng dụng sắc nét 512x512 bằng Canvas (hỗ trợ cả iOS & Android)
+                const iconCanvas = document.createElement('canvas');
+                iconCanvas.width = 512;
+                iconCanvas.height = 512;
+                const ctx = iconCanvas.getContext('2d');
+
+                // Nền tối bo góc chuẩn App
+                ctx.fillStyle = '#0F172A';
+                ctx.fillRect(0, 0, 512, 512);
+
+                // Khung tròn gradient xanh ngọc
+                const grad = ctx.createLinearGradient(64, 64, 448, 448);
+                grad.addColorStop(0, '#14B8A6');
+                grad.addColorStop(1, '#0F766E');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(64, 64, 384, 384, 96);
+                ctx.fill();
+
+                // Vẽ biểu tượng chiếc ví ở giữa
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 24;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.roundRect(148, 176, 216, 168, 28);
+                ctx.stroke();
+
+                // Nắp ví & khóa ví
+                ctx.beginPath();
+                ctx.moveTo(148, 216);
+                ctx.lineTo(364, 216);
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(312, 276, 16, 0, Math.PI * 2);
+                ctx.fill();
+
+                const iconDataUrl = iconCanvas.toDataURL('image/png');
+
+                // Gắn icon cho iPhone / iPad (Add to Home Screen)
+                const appleIconEl = document.getElementById('pwa-apple-touch-icon');
+                if (appleIconEl) appleIconEl.href = iconDataUrl;
+
+                // 2. Tạo Web App Manifest động cho Android / Chrome
+                const manifestData = {
+                    name: 'Sổ Thu Chi & Tiền Chợ',
+                    short_name: 'Sổ Thu Chi',
+                    description: 'Quản lý thu chi cá nhân & tiền đi chợ đồng bộ đám mây',
+                    start_url: window.location.href,
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#0F172A',
+                    theme_color: '#0F172A',
+                    icons: [
+                        {
+                            src: iconDataUrl,
+                            sizes: '512x512',
+                            type: 'image/png',
+                            purpose: 'any maskable'
+                        }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLinkEl = document.getElementById('pwa-manifest-link');
+                if (manifestLinkEl) manifestLinkEl.href = manifestUrl;
+
+                // 3. Đăng ký Service Worker tối giản (giúp Chrome/Android bật nút Cài đặt App & PWABuilder)
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                    const swCode = `
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                        self.addEventListener('fetch', (e) => {
+                            e.respondWith(fetch(e.request).catch(() => new Response('Offline')));
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt nhúng không hỗ trợ PWA
+            }
+        }
+
         async function initApp() {
+            setupPWAFeatures();
             initDefaultDates();
             loadLocalCategories();
             loadLocalBackupData();
