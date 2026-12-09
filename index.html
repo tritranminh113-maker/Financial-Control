@@ -527,7 +527,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-base font-semibold text-slate-100">Hóa Đơn Đã Lưu Trong Tháng</h3>
-                        <p class="text-xs text-slate-400 mt-0.5">Chạm vào ảnh hóa đơn để xem phóng to</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Sắp xếp theo ngày • Giữ đúng thứ tự đã nhập</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <span id="grocery-list-badge" class="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.06] text-slate-300">
@@ -959,7 +959,6 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 'Content-Type': 'application/json'
             };
 
-            // Chỉ gửi Authorization Bearer nếu dùng Legacy JWT Anon Key (eyJ...)
             if (cfg.key.startsWith('eyJ')) {
                 headers['Authorization'] = `Bearer ${cfg.key}`;
             }
@@ -1263,6 +1262,21 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             return clean || 'Khác';
         }
 
+        // Sắp xếp theo ngày mới nhất lên trên; cùng ngày thì đơn nhập trước (1, 2, 3, 4) đứng trước
+        function compareByDateAndOrder(a, b) {
+            const dateA = a.date || '';
+            const dateB = b.date || '';
+            if (dateB !== dateA) {
+                return dateB.localeCompare(dateA);
+            }
+            const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            if (timeA !== timeB) {
+                return timeA - timeB;
+            }
+            return 0;
+        }
+
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -1385,8 +1399,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             setSyncing(true);
             try {
                 const [groceryData, txData] = await Promise.all([
-                    supabaseRestRequest('tien_cho', 'GET', 'select=*&order=ngay.desc,id.desc'),
-                    supabaseRestRequest('giao_dich', 'GET', 'select=*&order=ngay.desc,id.desc')
+                    supabaseRestRequest('tien_cho', 'GET', 'select=*&order=ngay.desc,created_at.asc'),
+                    supabaseRestRequest('giao_dich', 'GET', 'select=*&order=ngay.desc,created_at.asc')
                 ]);
 
                 groceryItems = (groceryData || []).map(row => ({
@@ -1395,7 +1409,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                     buyer: normalizeBuyerName(row.nguoi_mua),
                     date: row.ngay,
                     note: row.ghi_chu || '',
-                    receiptImage: row.anh_hoa_don || ''
+                    receiptImage: row.anh_hoa_don || '',
+                    createdAt: row.created_at || ''
                 }));
 
                 transactions = (txData || []).map(row => ({
@@ -1404,7 +1419,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                     amount: Number(row.so_tien) || 0,
                     category: row.danh_muc || 'Khác',
                     note: row.ghi_chu || '',
-                    date: row.ngay
+                    date: row.ngay,
+                    createdAt: row.created_at || ''
                 }));
 
                 saveLocalBackupData();
@@ -1771,25 +1787,27 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 const data = await supabaseRestRequest('tien_cho', 'POST', '', payload);
 
                 if (data && data[0]) {
-                    groceryItems.unshift({
+                    groceryItems.push({
                         id: data[0].id,
                         amount: Number(data[0].so_tien),
                         buyer: normalizeBuyerName(data[0].nguoi_mua),
                         date: data[0].ngay,
                         note: data[0].ghi_chu || '',
-                        receiptImage: data[0].anh_hoa_don || ''
+                        receiptImage: data[0].anh_hoa_don || '',
+                        createdAt: data[0].created_at || new Date().toISOString()
                     });
                 }
                 savedToCloud = true;
                 updateConnectionBadges(true, '');
             } catch (err) {
-                groceryItems.unshift({
+                groceryItems.push({
                     id: 'local_' + Date.now(),
                     amount: amount,
                     buyer: normalizeBuyerName(buyerName),
                     date: date,
                     note: note,
-                    receiptImage: compressedReceiptBase64 || ''
+                    receiptImage: compressedReceiptBase64 || '',
+                    createdAt: new Date().toISOString()
                 });
                 updateConnectionBadges(false, err.message || '');
             } finally {
@@ -1824,7 +1842,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
             const filtered = groceryItems
                 .filter(item => item.date && item.date.startsWith(selectedMonth))
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
+                .sort(compareByDateAndOrder);
 
             let monthTotal = 0;
             let chauNhiTotal = 0;
@@ -2050,7 +2068,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             const selectedMonth = monthFilterEl.value;
             const filtered = groceryItems
                 .filter(item => item.date && item.date.startsWith(selectedMonth))
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
+                .sort(compareByDateAndOrder);
 
             if (filtered.length === 0) {
                 showToast('Không có hóa đơn đi chợ trong tháng để xuất!', 'warning');
@@ -2251,25 +2269,27 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 const data = await supabaseRestRequest('giao_dich', 'POST', '', payload);
 
                 if (data && data[0]) {
-                    transactions.unshift({
+                    transactions.push({
                         id: data[0].id,
                         type: data[0].loai,
                         amount: Number(data[0].so_tien),
                         category: data[0].danh_muc,
                         note: data[0].ghi_chu || '',
-                        date: data[0].ngay
+                        date: data[0].ngay,
+                        createdAt: data[0].created_at || new Date().toISOString()
                     });
                 }
                 savedToCloud = true;
                 updateConnectionBadges(true, '');
             } catch (err) {
-                transactions.unshift({
+                transactions.push({
                     id: 'local_' + Date.now(),
                     type: selectedType,
                     amount: amount,
                     category: finalCategory,
                     note: note,
-                    date: date
+                    date: date,
+                    createdAt: new Date().toISOString()
                 });
                 updateConnectionBadges(false, err.message || '');
             } finally {
@@ -2454,7 +2474,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             const selectedMonth = monthFilterEl.value;
             return transactions
                 .filter(tx => tx.date && tx.date.startsWith(selectedMonth))
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
+                .sort(compareByDateAndOrder);
         }
 
         function renderDashboard() {
@@ -2760,23 +2780,18 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         }
 
         // ==========================================
-        // 16. KHỞI CHẠY ỨNG DỤNG
-        // ==========================================
         // 16. KHỞI CHẠY ỨNG DỤNG & KÍCH HOẠT CHUẨN PWA
         // ==========================================
         function setupPWAFeatures() {
             try {
-                // 1. Tạo icon ứng dụng sắc nét 512x512 bằng Canvas (hỗ trợ cả iOS & Android)
                 const iconCanvas = document.createElement('canvas');
                 iconCanvas.width = 512;
                 iconCanvas.height = 512;
                 const ctx = iconCanvas.getContext('2d');
 
-                // Nền tối bo góc chuẩn App
                 ctx.fillStyle = '#0F172A';
                 ctx.fillRect(0, 0, 512, 512);
 
-                // Khung tròn gradient xanh ngọc
                 const grad = ctx.createLinearGradient(64, 64, 448, 448);
                 grad.addColorStop(0, '#14B8A6');
                 grad.addColorStop(1, '#0F766E');
@@ -2785,7 +2800,6 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 ctx.roundRect(64, 64, 384, 384, 96);
                 ctx.fill();
 
-                // Vẽ biểu tượng chiếc ví ở giữa
                 ctx.strokeStyle = '#FFFFFF';
                 ctx.lineWidth = 24;
                 ctx.lineCap = 'round';
@@ -2794,7 +2808,6 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 ctx.roundRect(148, 176, 216, 168, 28);
                 ctx.stroke();
 
-                // Nắp ví & khóa ví
                 ctx.beginPath();
                 ctx.moveTo(148, 216);
                 ctx.lineTo(364, 216);
@@ -2807,11 +2820,9 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
                 const iconDataUrl = iconCanvas.toDataURL('image/png');
 
-                // Gắn icon cho iPhone / iPad (Add to Home Screen)
                 const appleIconEl = document.getElementById('pwa-apple-touch-icon');
                 if (appleIconEl) appleIconEl.href = iconDataUrl;
 
-                // 2. Tạo Web App Manifest động cho Android / Chrome
                 const manifestData = {
                     name: 'Sổ Thu Chi & Tiền Chợ',
                     short_name: 'Sổ Thu Chi',
@@ -2837,7 +2848,6 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 const manifestLinkEl = document.getElementById('pwa-manifest-link');
                 if (manifestLinkEl) manifestLinkEl.href = manifestUrl;
 
-                // 3. Đăng ký Service Worker tối giản (giúp Chrome/Android bật nút Cài đặt App & PWABuilder)
                 if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
                     const swCode = `
                         self.addEventListener('install', (e) => self.skipWaiting());
@@ -2850,9 +2860,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                     const swUrl = URL.createObjectURL(swBlob);
                     navigator.serviceWorker.register(swUrl).catch(() => {});
                 }
-            } catch (e) {
-                // Bỏ qua nếu trình duyệt nhúng không hỗ trợ PWA
-            }
+            } catch (e) {}
         }
 
         async function initApp() {
