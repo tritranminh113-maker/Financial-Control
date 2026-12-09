@@ -1262,7 +1262,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             return clean || 'Khác';
         }
 
-        // Sắp xếp theo ngày mới nhất lên trên; cùng ngày thì đơn nhập trước (1, 2, 3, 4) đứng trước
+        // Sắp xếp theo ngày mới nhất lên trên; cùng ngày thì đơn nhập sau cùng lên trên, đơn nhập trước nằm phía dưới
         function compareByDateAndOrder(a, b) {
             const dateA = a.date || '';
             const dateB = b.date || '';
@@ -1271,8 +1271,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             }
             const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
             const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-            if (timeA !== timeB) {
-                return timeA - timeB;
+            if (timeB !== timeA) {
+                return timeB - timeA;
             }
             return 0;
         }
@@ -1399,8 +1399,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             setSyncing(true);
             try {
                 const [groceryData, txData] = await Promise.all([
-                    supabaseRestRequest('tien_cho', 'GET', 'select=*&order=ngay.desc,created_at.asc'),
-                    supabaseRestRequest('giao_dich', 'GET', 'select=*&order=ngay.desc,created_at.asc')
+                    supabaseRestRequest('tien_cho', 'GET', 'select=*&order=ngay.desc,created_at.desc'),
+                    supabaseRestRequest('giao_dich', 'GET', 'select=*&order=ngay.desc,created_at.desc')
                 ]);
 
                 groceryItems = (groceryData || []).map(row => ({
