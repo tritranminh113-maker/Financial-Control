@@ -406,16 +406,26 @@
                     <!-- Chụp / Tải ảnh hóa đơn -->
                     <div>
                         <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-2">Ảnh hóa đơn (Không bắt buộc)</label>
+                        <input type="file" id="grocery-camera-input" accept="image/*" capture="environment" class="hidden">
                         <input type="file" id="grocery-receipt-input" accept="image/*" class="hidden">
 
-                        <div id="receipt-upload-area" class="flex items-center gap-3">
-                            <button type="button" id="trigger-receipt-btn"
-                                class="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl bg-surface-base hover:bg-white/[0.04] border border-dashed border-white/[0.18] text-slate-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.99]">
-                                <svg class="w-4 h-4 text-teal-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <div id="receipt-upload-area" class="grid grid-cols-2 gap-2.5">
+                            <button type="button" id="trigger-camera-btn"
+                                class="min-h-[48px] px-3 py-2.5 rounded-xl bg-teal-500/12 hover:bg-teal-500/20 border border-teal-400/30 text-teal-200 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                                <svg class="w-4 h-4 text-teal-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                                     <circle cx="12" cy="13" r="4"></circle>
                                 </svg>
-                                <span id="receipt-btn-label">Chụp hoặc chọn ảnh hóa đơn</span>
+                                <span>Chụp trực tiếp</span>
+                            </button>
+                            <button type="button" id="trigger-receipt-btn"
+                                class="min-h-[48px] px-3 py-2.5 rounded-xl bg-surface-base hover:bg-white/[0.04] border border-dashed border-white/[0.18] text-slate-300 text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+                                <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                                <span>Chọn từ thư viện</span>
                             </button>
                         </div>
 
@@ -1127,6 +1137,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         const groceryOthersDetailEl = document.getElementById('grocery-others-detail');
 
         const groceryFormEl = document.getElementById('grocery-form');
+        const groceryCameraInputEl = document.getElementById('grocery-camera-input');
+        const triggerCameraBtn = document.getElementById('trigger-camera-btn');
         const groceryReceiptInputEl = document.getElementById('grocery-receipt-input');
         const triggerReceiptBtn = document.getElementById('trigger-receipt-btn');
         const receiptPreviewBoxEl = document.getElementById('receipt-preview-box');
@@ -1637,19 +1649,23 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                         const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.6);
                         resolve(compressedDataUrl);
                     };
-                    img.onerror = () => reject(new Error('Không thể đọc dữ liệu ảnh'));
+                    img.onerror = (err) => reject(err);
                     img.src = event.target.result;
                 };
-                reader.onerror = () => reject(new Error('Lỗi đọc tệp ảnh'));
+                reader.onerror = (err) => reject(err);
                 reader.readAsDataURL(file);
             });
         }
+
+        triggerCameraBtn.addEventListener('click', () => {
+            groceryCameraInputEl.click();
+        });
 
         triggerReceiptBtn.addEventListener('click', () => {
             groceryReceiptInputEl.click();
         });
 
-        groceryReceiptInputEl.addEventListener('change', async (e) => {
+        async function handleReceiptFileChange(e) {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
 
@@ -1665,10 +1681,14 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             } catch (err) {
                 showToast('Không thể xử lý ảnh hóa đơn này!', 'warning');
             }
-        });
+        }
+
+        groceryCameraInputEl.addEventListener('change', handleReceiptFileChange);
+        groceryReceiptInputEl.addEventListener('change', handleReceiptFileChange);
 
         removeReceiptBtn.addEventListener('click', () => {
             compressedReceiptBase64 = '';
+            groceryCameraInputEl.value = '';
             groceryReceiptInputEl.value = '';
             receiptPreviewBoxEl.classList.add('hidden');
             receiptPreviewBoxEl.classList.remove('flex');
@@ -1784,6 +1804,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 groceryNoteInputEl.value = '';
                 customBuyerInputEl.value = '';
                 compressedReceiptBase64 = '';
+                groceryCameraInputEl.value = '';
                 groceryReceiptInputEl.value = '';
                 receiptPreviewBoxEl.classList.add('hidden');
                 receiptPreviewBoxEl.classList.remove('flex');
