@@ -845,7 +845,7 @@
         // 1. CẤU HÌNH SUPABASE REST API TRỰC TIẾP & FALLBACK
         // ==========================================
         const DEFAULT_SUPABASE_URL = 'https://nrirfmrsccfsshzcucsj.supabase.co';
-        const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_IL8T7r_bW8Wa-7Z6kI4xwg_TP6BH';
+        const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_IL8T7r_bW8Wa-7Z6kI4xwg_TP6BH9i3';
 
         const SB_CONFIG_STORAGE_KEY = 'personal_finance_sb_config_v1';
         const LOCAL_TX_BACKUP_KEY = 'personal_finance_transactions_v1';
@@ -908,9 +908,13 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             const endpoint = `${cfg.url}/rest/v1/${table}${query ? '?' + query : ''}`;
             const headers = {
                 'apikey': cfg.key,
-                'Authorization': `Bearer ${cfg.key}`,
                 'Content-Type': 'application/json'
             };
+
+            // Chỉ gửi Authorization Bearer nếu dùng Legacy JWT Anon Key (eyJ...)
+            if (cfg.key.startsWith('eyJ')) {
+                headers['Authorization'] = `Bearer ${cfg.key}`;
+            }
 
             if (method === 'POST') {
                 headers['Prefer'] = 'return=representation';
