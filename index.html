@@ -2486,6 +2486,143 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         dateInputEl.addEventListener('change', () => {
             renderRecentTransactionsInAddTab();
         });
+
+        // ==========================================
+        // 15. BIỂU ĐỒ TRÒN & DANH SÁCH LỊCH SỬ CHI TIẾT
+        // ==========================================
+        function renderExpenseChart(expenseByCategory, totalExpense) {
+            const canvas = document.getElementById('expense-chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const labels = Object.keys(expenseByCategory);
+            const dataValues = Object.values(expenseByCategory);
+
+            if (expenseChartInstance) {
+                expenseChartInstance.destroy();
+                expenseChartInstance = null;
+            }
+
+            if (labels.length === 0 || totalExpense === 0) {
+                chartEmptyStateEl.classList.remove('hidden');
+                chartEmptyStateEl.classList.add('flex');
+                return;
+            }
+
+            chartEmptyStateEl.classList.add('hidden');
+            chartEmptyStateEl.classList.remove('flex');
+
+            expenseChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: labels.map((_, idx) => CHART_PALETTE[idx % CHART_PALETTE.length]),
+                        borderColor: '#1E293B',
+                        borderWidth: 3,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 14,
+                                color: '#CBD5E1',
+                                font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            borderColor: 'rgba(255,255,255,0.12)',
+                            borderWidth: 1,
+                            titleColor: '#F8FAFC',
+                            bodyColor: '#CBD5E1',
+                            padding: 12,
+                            cornerRadius: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.raw || 0;
+                                    const percentage = ((value / totalExpense) * 100).toFixed(1);
+                                    return ` ${formatCurrency(value)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTransactionList(filteredTransactions) {
+            transactionCountEl.textContent = `${filteredTransactions.length} giao dịch trong tháng`;
+
+            if (filteredTransactions.length === 0) {
+                emptyStateEl.classList.remove('hidden');
+                transactionListEl.innerHTML = '';
+                return;
+            }
+
+            emptyStateEl.classList.add('hidden');
+
+            transactionListEl.innerHTML = filteredTransactions.map(tx => {
+                const isIncome = tx.type === 'income';
+                const iconKey = getCategoryIconKey(tx.category, tx.type);
+                const style = CATEGORY_ACCENT_STYLES[iconKey] || CATEGORY_ACCENT_STYLES.tag;
+                const amountTextClass = isIncome ? 'text-accent-income' : 'text-accent-expense';
+                const sign = isIncome ? '+' : '-';
+
+                return `
+                    <div class="py-3.5 flex items-center justify-between gap-3 group">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl border ${style.bg} ${style.text} flex items-center justify-center shrink-0">
+                                ${VECTOR_ICONS[iconKey] || VECTOR_ICONS.tag}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-100 text-sm truncate">${escapeHTML(tx.category)}</p>
+                                <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                                    <span class="shrink-0">${formatDateDisplay(tx.date)}</span>
+                                    ${tx.note ? `<span class="text-slate-600">•</span><span class="truncate text-slate-400">${escapeHTML(tx.note)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="font-semibold text-sm sm:text-base ${amountTextClass} tabular-nums">
+                                ${sign}${formatCurrency(tx.amount)}
+                            </span>
+                            <button type="button" onclick="openDeleteTransactionModal('${escapeHTML(String(tx.id))}')" title="Xóa giao dịch"
+                                class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 active:scale-90 transition-all">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 16. KHỞI CHẠY ỨNG DỤNG
+        // ==========================================
+        async function initApp() {
+            initDefaultDates();
+            loadLocalCategories();
+            loadLocalBackupData();
+            applyAccessMode();
+            renderCategoryGrid('expense');
+            renderGroceryView();
+            await fetchAllFromSupabase(true);
+        }
+
+        initApp();
     </script>
 </body>
 </html>
