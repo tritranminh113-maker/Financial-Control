@@ -627,6 +627,25 @@
                     </button>
                 </form>
             </div>
+
+            <!-- Danh sách giao dịch gần đây hiển thị ngay dưới khung nhập -->
+            <div class="mt-5 bg-surface-card p-4 sm:p-6 rounded-2xl border border-white/[0.08]">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-semibold text-slate-100">Giao Dịch Vừa Nhập Gần Đây</h3>
+                        <p id="recent-tx-subtitle" class="text-xs text-slate-400 mt-0.5">Hiển thị các khoản mới nhất trong tháng</p>
+                    </div>
+                    <span id="recent-tx-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-teal-500/10 border border-teal-400/20 text-teal-300">
+                        0 mục
+                    </span>
+                </div>
+
+                <div id="recent-tx-empty" class="py-6 text-center">
+                    <p class="text-xs sm:text-sm text-slate-400">Chưa có giao dịch nào được nhập trong tháng này</p>
+                </div>
+
+                <div id="recent-tx-list" class="divide-y divide-white/[0.06]"></div>
+            </div>
         </section>
 
         <!-- =========================================================
@@ -1134,6 +1153,10 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         const transactionCountEl = document.getElementById('transaction-count');
         const transactionListEl = document.getElementById('transaction-list');
         const emptyStateEl = document.getElementById('transaction-empty-state');
+        const recentTxListEl = document.getElementById('recent-tx-list');
+        const recentTxEmptyEl = document.getElementById('recent-tx-empty');
+        const recentTxBadgeEl = document.getElementById('recent-tx-badge');
+        const recentTxSubtitleEl = document.getElementById('recent-tx-subtitle');
         const chartEmptyStateEl = document.getElementById('chart-empty-state');
         const exportCsvBtn = document.getElementById('export-csv-btn');
 
@@ -1505,6 +1528,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
             if (targetTab === 'grocery') {
                 renderGroceryView();
+            } else if (targetTab === 'add') {
+                renderRecentTransactionsInAddTab();
             } else if (targetTab === 'stats') {
                 renderDashboard();
             } else if (targetTab === 'categories') {
@@ -2111,6 +2136,7 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
                 renderCategoryGrid(selectedType);
                 renderDashboard();
+                renderRecentTransactionsInAddTab();
                 setSyncing(false);
                 showToast(savedToCloud ? 'Đã đồng bộ giao dịch lên đám mây!' : 'Đã lưu giao dịch vào máy!', 'success');
             }
@@ -2319,105 +2345,52 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
             renderExpenseChart(expenseByCategory, totalExpense);
             renderTransactionList(filtered);
+            renderRecentTransactionsInAddTab();
         }
 
-        function renderExpenseChart(expenseByCategory, totalExpense) {
-            const canvas = document.getElementById('expense-chart');
-            const labels = Object.keys(expenseByCategory);
-            const dataValues = Object.values(expenseByCategory);
+        function renderRecentTransactionsInAddTab() {
+            if (!recentTxListEl) return;
+            const filtered = getFilteredTransactions();
+            const recentSlice = filtered.slice(0, 8);
 
-            if (expenseChartInstance) {
-                expenseChartInstance.destroy();
-                expenseChartInstance = null;
+            if (recentTxBadgeEl) {
+                recentTxBadgeEl.textContent = `${filtered.length} mục`;
             }
 
-            if (labels.length === 0 || totalExpense === 0) {
-                canvas.classList.add('hidden');
-                chartEmptyStateEl.classList.remove('hidden');
-                chartEmptyStateEl.classList.add('flex');
+            const todayStr = dateInputEl ? dateInputEl.value : '';
+            const todayCount = todayStr ? filtered.filter(tx => tx.date === todayStr).length : 0;
+            if (recentTxSubtitleEl) {
+                recentTxSubtitleEl.textContent = todayStr
+                    ? `Ngày ${formatDateDisplay(todayStr)} đã nhập ${todayCount} giao dịch`
+                    : 'Hiển thị các khoản mới nhất trong tháng';
+            }
+
+            if (recentSlice.length === 0) {
+                recentTxEmptyEl.classList.remove('hidden');
+                recentTxListEl.innerHTML = '';
                 return;
             }
 
-            canvas.classList.remove('hidden');
-            chartEmptyStateEl.classList.add('hidden');
-            chartEmptyStateEl.classList.remove('flex');
-
-            const ctx = canvas.getContext('2d');
-            expenseChartInstance = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: dataValues,
-                        backgroundColor: labels.map((_, idx) => CHART_PALETTE[idx % CHART_PALETTE.length]),
-                        borderWidth: 2,
-                        borderColor: '#1E293B',
-                        hoverOffset: 4
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '68%',
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                padding: 14,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                color: '#CBD5E1',
-                                font: { family: 'Inter', size: 11, weight: '500' }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: '#0F172A',
-                            borderColor: 'rgba(255,255,255,0.1)',
-                            borderWidth: 1,
-                            titleColor: '#F1F5F9',
-                            bodyColor: '#CBD5E1',
-                            padding: 12,
-                            cornerRadius: 12,
-                            titleFont: { family: 'Inter', size: 12, weight: '600' },
-                            bodyFont: { family: 'Inter', size: 12 },
-                            callbacks: {
-                                label: function(context) {
-                                    const val = context.parsed || 0;
-                                    const pct = ((val / totalExpense) * 100).toFixed(1);
-                                    return ` ${formatCurrency(val)} (${pct}%)`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        function renderTransactionList(filteredTransactions) {
-            transactionCountEl.textContent = `${filteredTransactions.length} giao dịch trong tháng`;
-
-            if (filteredTransactions.length === 0) {
-                emptyStateEl.classList.remove('hidden');
-                transactionListEl.innerHTML = '';
-                return;
-            }
-
-            emptyStateEl.classList.add('hidden');
-            transactionListEl.innerHTML = filteredTransactions.map(tx => {
+            recentTxEmptyEl.classList.add('hidden');
+            recentTxListEl.innerHTML = recentSlice.map(tx => {
                 const isIncome = tx.type === 'income';
                 const iconKey = getCategoryIconKey(tx.category, tx.type);
                 const style = CATEGORY_ACCENT_STYLES[iconKey] || CATEGORY_ACCENT_STYLES.tag;
                 const amountTextClass = isIncome ? 'text-accent-income' : 'text-accent-expense';
                 const sign = isIncome ? '+' : '-';
+                const isSelectedDate = todayStr && tx.date === todayStr;
 
                 return `
-                    <div class="py-3.5 flex items-center justify-between gap-3 group">
+                    <div class="py-3 flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-xl border ${style.bg} ${style.text} flex items-center justify-center shrink-0">
+                            <div class="w-9 h-9 rounded-xl border ${style.bg} ${style.text} flex items-center justify-center shrink-0">
                                 ${VECTOR_ICONS[iconKey] || VECTOR_ICONS.tag}
                             </div>
                             <div class="min-w-0">
-                                <p class="font-medium text-slate-100 text-sm truncate">${escapeHTML(tx.category)}</p>
+                                <div class="flex items-center gap-1.5">
+                                    <p class="font-medium text-slate-100 text-sm truncate">${escapeHTML(tx.category)}</p>
+                                    ${isSelectedDate ? '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-400/20 shrink-0">Đã lưu</span>' : ''}
+                                </div>
                                 <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
                                     <span class="shrink-0">${formatDateDisplay(tx.date)}</span>
                                     ${tx.note ? `<span class="text-slate-600">•</span><span class="truncate text-slate-400">${escapeHTML(tx.note)}</span>` : ''}
@@ -2425,12 +2398,12 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                             </div>
                         </div>
 
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="font-semibold text-sm sm:text-base ${amountTextClass} tabular-nums">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="font-semibold text-xs sm:text-sm ${amountTextClass} tabular-nums">
                                 ${sign}${formatCurrency(tx.amount)}
                             </span>
                             <button type="button" onclick="openDeleteTransactionModal('${escapeHTML(String(tx.id))}')" title="Xóa giao dịch"
-                                class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 active:scale-90 transition-all">
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 active:scale-90 transition-all">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="3 6 5 6 21 6"></polyline>
                                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -2510,15 +2483,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             }
         });
 
-        // ==========================================
-        // 15. KHỞI CHẠY ỨNG DỤNG
-        // ==========================================
-        window.addEventListener('DOMContentLoaded', async () => {
-            initDefaultDates();
-            loadLocalCategories();
-            renderCategoryGrid('expense');
-            applyAccessMode();
-            await fetchAllFromSupabase(true);
+        dateInputEl.addEventListener('change', () => {
+            renderRecentTransactionsInAddTab();
         });
     </script>
 </body>
