@@ -579,6 +579,31 @@
              TAB 1 (CÁ NHÂN): NHẬP GIAO DỊCH
              ========================================================= -->
         <section id="tab-add" class="tab-panel tab-panel-animate hidden space-y-5">
+
+            <!-- Tóm tắt Thu / Chi tháng đang chọn ngay tại Tab Nhập -->
+            <div class="bg-surface-card p-4 sm:p-5 rounded-2xl border border-white/[0.08] space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Tổng Hợp Thu Chi Trong Tháng</span>
+                    <span id="add-tab-month-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-slate-300">
+                        Tháng hiện tại
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5 pt-1">
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-surface-base border border-white/[0.06]">
+                        <span class="block text-[11px] font-medium text-slate-400">Tiền nhập vào</span>
+                        <p id="add-tab-month-income" class="text-sm sm:text-base font-semibold text-accent-income tabular-nums mt-0.5 truncate">0 ₫</p>
+                    </div>
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-surface-base border border-white/[0.06]">
+                        <span class="block text-[11px] font-medium text-slate-400">Tiền chi ra</span>
+                        <p id="add-tab-month-expense" class="text-sm sm:text-base font-semibold text-accent-expense tabular-nums mt-0.5 truncate">0 ₫</p>
+                    </div>
+                    <div class="p-2.5 sm:p-3 rounded-xl bg-surface-base border border-white/[0.06]">
+                        <span class="block text-[11px] font-medium text-slate-400">Còn lại</span>
+                        <p id="add-tab-month-balance" class="text-sm sm:text-base font-semibold text-slate-100 tabular-nums mt-0.5 truncate">0 ₫</p>
+                    </div>
+                </div>
+            </div>
+
             <div class="bg-surface-card p-4 sm:p-6 rounded-2xl border border-white/[0.08]">
                 <form id="transaction-form" class="space-y-5">
                     <div>
@@ -672,11 +697,11 @@
                 </form>
             </div>
 
-            <!-- Danh sách giao dịch vừa nhập gần đây để kiểm tra ngay tại chỗ -->
+            <!-- Danh sách giao dịch trong tháng đang chọn để kiểm tra ngay tại chỗ -->
             <div class="bg-surface-card p-4 sm:p-6 rounded-2xl border border-white/[0.08]">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <div>
-                        <h3 class="text-base font-semibold text-slate-100">Giao Dịch Vừa Nhập Gần Đây</h3>
+                        <h3 class="text-base font-semibold text-slate-100">Giao Dịch Đã Nhập Trong Tháng</h3>
                         <p id="recent-tx-subtitle" class="text-xs text-slate-400 mt-0.5">Kiểm tra nhanh các khoản đã lưu</p>
                     </div>
                     <span id="recent-tx-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-slate-300">
@@ -690,6 +715,23 @@
 
                 <div id="recent-tx-list" class="divide-y divide-white/[0.06]"></div>
             </div>
+
+            <!-- Lịch sử tổng hợp Thu / Chi các tháng trước -->
+            <div id="tx-past-months-card" class="bg-surface-card p-4 sm:p-6 rounded-2xl border border-white/[0.08]">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-slate-100">Lịch Sử Thu Chi Theo Tháng</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Chạm vào từng tháng để xem chi tiết giao dịch</p>
+                    </div>
+                    <span id="tx-past-months-count" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-slate-300">
+                        0 tháng
+                    </span>
+                </div>
+                <div id="tx-past-months-empty" class="py-6 text-center">
+                    <p class="text-xs text-slate-400">Chưa có dữ liệu lịch sử các tháng trước đó</p>
+                </div>
+                <div id="tx-past-months-list" class="divide-y divide-white/[0.06]"></div>
+            </div>
         </section>
 
         <!-- =========================================================
@@ -697,8 +739,17 @@
              ========================================================= -->
         <section id="tab-stats" class="tab-panel tab-panel-animate hidden space-y-5">
             <div class="bg-surface-card p-5 sm:p-6 rounded-2xl border border-white/[0.08]">
+                <!-- Bộ chọn kỳ thống kê: Tháng hoặc Quý I, II, III, IV -->
+                <div class="grid grid-cols-5 gap-1.5 p-1 bg-surface-base rounded-xl border border-white/[0.06] mb-4">
+                    <button type="button" data-period="month" class="stats-period-btn min-h-[34px] px-1.5 rounded-lg text-xs font-medium bg-surface-elevated text-slate-100 border border-white/[0.1] transition-all">Tháng</button>
+                    <button type="button" data-period="Q1" class="stats-period-btn min-h-[34px] px-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">Quý I</button>
+                    <button type="button" data-period="Q2" class="stats-period-btn min-h-[34px] px-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">Quý II</button>
+                    <button type="button" data-period="Q3" class="stats-period-btn min-h-[34px] px-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">Quý III</button>
+                    <button type="button" data-period="Q4" class="stats-period-btn min-h-[34px] px-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 border border-transparent transition-all">Quý IV</button>
+                </div>
+
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Số Dư Trong Tháng</span>
+                    <span id="stats-period-title" class="text-xs font-medium text-slate-400 uppercase tracking-wider">Số Dư Trong Tháng</span>
                     <span id="selected-month-badge" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.06] text-slate-300">
                         Tháng hiện tại
                     </span>
@@ -1089,6 +1140,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         let selectedBuyer = 'Châu Nhi';
         let isCustomBuyerMode = false;
         let compressedReceiptBase64 = '';
+        let statsPeriodMode = 'month'; // 'month' | 'Q1' | 'Q2' | 'Q3' | 'Q4'
+        let lastKnownSystemMonth = '';
 
         // ==========================================
         // 4. DOM ELEMENTS
@@ -1167,6 +1220,11 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         const closeLightboxBtn = document.getElementById('close-lightbox-btn');
 
         // Personal Tab Elements
+        const addTabMonthBadgeEl = document.getElementById('add-tab-month-badge');
+        const addTabMonthIncomeEl = document.getElementById('add-tab-month-income');
+        const addTabMonthExpenseEl = document.getElementById('add-tab-month-expense');
+        const addTabMonthBalanceEl = document.getElementById('add-tab-month-balance');
+
         const formEl = document.getElementById('transaction-form');
         const typeRadios = document.querySelectorAll('input[name="type"]');
         const amountInputEl = document.getElementById('amount');
@@ -1191,6 +1249,12 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         const recentTxEmptyEl = document.getElementById('recent-tx-empty');
         const recentTxBadgeEl = document.getElementById('recent-tx-badge');
         const recentTxSubtitleEl = document.getElementById('recent-tx-subtitle');
+        const txPastMonthsCardEl = document.getElementById('tx-past-months-card');
+        const txPastMonthsCountEl = document.getElementById('tx-past-months-count');
+        const txPastMonthsEmptyEl = document.getElementById('tx-past-months-empty');
+        const txPastMonthsListEl = document.getElementById('tx-past-months-list');
+        const statsPeriodButtons = document.querySelectorAll('.stats-period-btn');
+        const statsPeriodTitleEl = document.getElementById('stats-period-title');
         const chartEmptyStateEl = document.getElementById('chart-empty-state');
         const exportCsvBtn = document.getElementById('export-csv-btn');
 
@@ -1208,16 +1272,51 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         const cancelConfirmBtn = document.getElementById('cancel-confirm-btn');
         const acceptConfirmBtn = document.getElementById('accept-confirm-btn');
 
-        // ==========================================
-        // 5. TIỆN ÍCH & HÀM HỖ TRỢ
-        // ==========================================
         function setSyncing(isSyncing) {
+            if (!syncIndicatorEl) return;
             if (isSyncing) {
                 syncIndicatorEl.classList.remove('hidden');
                 syncIndicatorEl.classList.add('inline-flex');
             } else {
                 syncIndicatorEl.classList.add('hidden');
                 syncIndicatorEl.classList.remove('inline-flex');
+            }
+        }
+
+        // ==========================================
+        // 5. KHỞI TẠO NGÀY & TỰ ĐỘNG LÀM MỚI SANG NGÀY 01 THÁNG MỚI
+        // ==========================================
+        function getCurrentSystemYearMonth() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            return `${year}-${month}`;
+        }
+
+        function initDefaultDates() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const currentYm = `${year}-${month}`;
+
+            lastKnownSystemMonth = currentYm;
+            monthFilterEl.value = currentYm;
+            dateInputEl.value = `${currentYm}-${day}`;
+            groceryDateInputEl.value = `${currentYm}-${day}`;
+        }
+
+        function checkNewMonthRollover() {
+            const currentYm = getCurrentSystemYearMonth();
+            if (lastKnownSystemMonth && currentYm !== lastKnownSystemMonth) {
+                initDefaultDates();
+                statsPeriodMode = 'month';
+                updateStatsPeriodButtonsUI();
+                renderGroceryView();
+                if (isPersonalUnlocked) {
+                    renderDashboard();
+                }
+                showToast(`Đã bước sang ngày 01 tháng mới (${currentYm.split('-')[1]}/${currentYm.split('-')[0]})!`, 'success');
             }
         }
 
@@ -1332,282 +1431,8 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         });
 
         // ==========================================
-        // 6. KẾT NỐI SUPABASE + DỰ PHÒNG LOCALSTORAGE
+        // 9. DANH MỤC CỤC BỘ
         // ==========================================
-        function updateConnectionBadges(cloudOk, errorMsg = '') {
-            isCloudAvailable = cloudOk;
-            lastCloudErrorMessage = errorMsg;
-
-            if (cloudOk) {
-                offlineBadgeEl.classList.add('hidden');
-                offlineBadgeEl.classList.remove('inline-flex');
-                if (cloudStatusPillEl) {
-                    cloudStatusPillEl.textContent = 'Đã kết nối Cloud';
-                    cloudStatusPillEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/25';
-                }
-                if (sbErrorDetailEl) {
-                    sbErrorDetailEl.classList.add('hidden');
-                    sbErrorDetailEl.textContent = '';
-                }
-            } else {
-                offlineBadgeEl.classList.remove('hidden');
-                offlineBadgeEl.classList.add('inline-flex');
-                if (cloudStatusPillEl) {
-                    cloudStatusPillEl.textContent = 'Chế độ cục bộ';
-                    cloudStatusPillEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/25';
-                }
-                if (sbErrorDetailEl) {
-                    if (errorMsg) {
-                        sbErrorDetailEl.textContent = `Chi tiết lỗi: ${errorMsg}`;
-                        sbErrorDetailEl.classList.remove('hidden');
-                    } else {
-                        sbErrorDetailEl.classList.add('hidden');
-                    }
-                }
-            }
-        }
-
-        function loadLocalBackupData() {
-            try {
-                const rawGrocery = localStorage.getItem(LOCAL_GROCERY_BACKUP_KEY);
-                const parsedGrocery = rawGrocery ? JSON.parse(rawGrocery) : [];
-                groceryItems = Array.isArray(parsedGrocery) ? parsedGrocery.map(item => ({
-                    ...item,
-                    buyer: normalizeBuyerName(item.buyer)
-                })) : [];
-            } catch (e) {
-                groceryItems = [];
-            }
-
-            try {
-                const rawTx = localStorage.getItem(LOCAL_TX_BACKUP_KEY);
-                const parsedTx = rawTx ? JSON.parse(rawTx) : [];
-                transactions = Array.isArray(parsedTx) ? parsedTx : [];
-            } catch (e) {
-                transactions = [];
-            }
-        }
-
-        function saveLocalBackupData() {
-            try {
-                localStorage.setItem(LOCAL_GROCERY_BACKUP_KEY, JSON.stringify(groceryItems));
-                localStorage.setItem(LOCAL_TX_BACKUP_KEY, JSON.stringify(transactions));
-            } catch (e) {}
-        }
-
-        async function fetchAllFromSupabase(silent = false) {
-            setSyncing(true);
-            try {
-                const [groceryData, txData] = await Promise.all([
-                    supabaseRestRequest('tien_cho', 'GET', 'select=*&order=ngay.desc,created_at.desc'),
-                    supabaseRestRequest('giao_dich', 'GET', 'select=*&order=ngay.desc,created_at.desc')
-                ]);
-
-                groceryItems = (groceryData || []).map(row => ({
-                    id: row.id,
-                    amount: Number(row.so_tien) || 0,
-                    buyer: normalizeBuyerName(row.nguoi_mua),
-                    date: row.ngay,
-                    note: row.ghi_chu || '',
-                    receiptImage: row.anh_hoa_don || '',
-                    createdAt: row.created_at || ''
-                }));
-
-                transactions = (txData || []).map(row => ({
-                    id: row.id,
-                    type: row.loai === 'income' || row.loai === 'Thu nhập' ? 'income' : 'expense',
-                    amount: Number(row.so_tien) || 0,
-                    category: row.danh_muc || 'Khác',
-                    note: row.ghi_chu || '',
-                    date: row.ngay,
-                    createdAt: row.created_at || ''
-                }));
-
-                saveLocalBackupData();
-                updateConnectionBadges(true, '');
-                renderGroceryView();
-                if (isPersonalUnlocked) {
-                    renderDashboard();
-                }
-            } catch (err) {
-                const msg = (err && err.message) ? err.message : 'Không thể kết nối máy chủ Supabase';
-                loadLocalBackupData();
-                updateConnectionBadges(false, msg);
-                renderGroceryView();
-                if (isPersonalUnlocked) {
-                    renderDashboard();
-                }
-                if (!silent) {
-                    showToast(msg, 'warning');
-                }
-            } finally {
-                setSyncing(false);
-            }
-        }
-
-        // ==========================================
-        // 7. HỆ THỐNG BẢO MẬT MÃ PIN & PHÂN QUYỀN TAB
-        // ==========================================
-        function getSavedPin() {
-            return localStorage.getItem(PIN_STORAGE_KEY) || DEFAULT_PIN;
-        }
-
-        function applyAccessMode() {
-            if (isPersonalUnlocked) {
-                mainNavBarEl.classList.remove('grid-cols-1');
-                mainNavBarEl.classList.add('grid-cols-4');
-                privateTabButtons.forEach(btn => {
-                    btn.classList.remove('hidden');
-                    btn.classList.add('flex');
-                });
-                pinLockIconEl.innerHTML = VECTOR_ICONS.lockOpen;
-                pinLockIconEl.className = 'text-teal-400 flex items-center';
-                pinLockLabelEl.textContent = 'Khóa lại';
-                pinLockToggleBtn.title = 'Khóa lại chế độ cá nhân';
-                modeSubtitleEl.textContent = 'Đã mở khóa • Toàn quyền cá nhân';
-            } else {
-                mainNavBarEl.classList.remove('grid-cols-4');
-                mainNavBarEl.classList.add('grid-cols-1');
-                privateTabButtons.forEach(btn => {
-                    btn.classList.add('hidden');
-                    btn.classList.remove('flex');
-                });
-                pinLockIconEl.innerHTML = VECTOR_ICONS.lockClosed;
-                pinLockIconEl.className = 'text-slate-300 flex items-center';
-                pinLockLabelEl.textContent = 'Mở khóa';
-                pinLockToggleBtn.title = 'Mở khóa tài khoản cá nhân';
-                modeSubtitleEl.textContent = 'Chế độ dùng chung • Tiền chợ';
-
-                if (activeTab !== 'grocery') {
-                    switchTab('grocery');
-                }
-            }
-        }
-
-        pinLockToggleBtn.addEventListener('click', () => {
-            if (isPersonalUnlocked) {
-                isPersonalUnlocked = false;
-                applyAccessMode();
-                showToast('Đã khóa lại chế độ cá nhân!', 'success');
-            } else {
-                pinCodeInputEl.value = '';
-                pinChangeFormEl.classList.add('hidden');
-                pinModalEl.classList.remove('hidden');
-                pinModalEl.classList.add('flex');
-                setTimeout(() => pinCodeInputEl.focus(), 80);
-            }
-        });
-
-        function closePinModal() {
-            pinModalEl.classList.add('hidden');
-            pinModalEl.classList.remove('flex');
-        }
-
-        closePinModalBtn.addEventListener('click', closePinModal);
-        pinModalEl.addEventListener('click', (e) => {
-            if (e.target === pinModalEl) closePinModal();
-        });
-
-        toggleChangePinBtn.addEventListener('click', () => {
-            pinChangeFormEl.classList.toggle('hidden');
-        });
-
-        pinVerifyFormEl.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const entered = pinCodeInputEl.value.trim();
-            if (entered === getSavedPin()) {
-                isPersonalUnlocked = true;
-                closePinModal();
-                applyAccessMode();
-                renderDashboard();
-                renderCategoryManager();
-                showToast('Đã mở khóa các tab tài chính cá nhân!', 'success');
-            } else {
-                showToast('Mã PIN không chính xác!', 'error');
-                pinCodeInputEl.value = '';
-                pinCodeInputEl.focus();
-            }
-        });
-
-        pinChangeFormEl.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const oldPin = oldPinInputEl.value.trim();
-            const newPin = newPinInputEl.value.trim();
-            if (oldPin !== getSavedPin()) {
-                showToast('Mã PIN hiện tại không đúng!', 'error');
-                return;
-            }
-            if (!/^\d{6}$/.test(newPin)) {
-                showToast('Mã PIN mới phải gồm đúng 6 chữ số!', 'warning');
-                return;
-            }
-            localStorage.setItem(PIN_STORAGE_KEY, newPin);
-            oldPinInputEl.value = '';
-            newPinInputEl.value = '';
-            pinChangeFormEl.classList.add('hidden');
-            showToast('Đã cập nhật mã PIN mới trên thiết bị!', 'success');
-        });
-
-        // ==========================================
-        // 8. CHUYỂN ĐỔI TAB
-        // ==========================================
-        function switchTab(targetTab) {
-            if (!isPersonalUnlocked && targetTab !== 'grocery') {
-                targetTab = 'grocery';
-            }
-            activeTab = targetTab;
-
-            navTabButtons.forEach(btn => {
-                const isTarget = btn.dataset.tab === targetTab;
-                btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
-                if (isTarget) {
-                    btn.classList.remove('text-slate-400', 'hover:text-slate-200', 'border-transparent');
-                    btn.classList.add('bg-surface-elevated', 'text-slate-100', 'border-white/[0.1]');
-                } else {
-                    btn.classList.add('text-slate-400', 'hover:text-slate-200', 'border-transparent');
-                    btn.classList.remove('bg-surface-elevated', 'text-slate-100', 'border-white/[0.1]');
-                }
-            });
-
-            tabPanels.forEach(panel => {
-                if (panel.id === `tab-${targetTab}`) {
-                    panel.classList.remove('hidden');
-                } else {
-                    panel.classList.add('hidden');
-                }
-            });
-
-            if (targetTab === 'grocery') {
-                renderGroceryView();
-            } else if (targetTab === 'add') {
-                renderRecentTransactionsInAddTab();
-            } else if (targetTab === 'stats') {
-                renderDashboard();
-            } else if (targetTab === 'categories') {
-                renderCategoryManager();
-            }
-        }
-
-        navTabButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                switchTab(btn.dataset.tab);
-            });
-        });
-
-        // ==========================================
-        // 9. KHỞI TẠO NGÀY & DANH MỤC CỤC BỘ
-        // ==========================================
-        function initDefaultDates() {
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-
-            monthFilterEl.value = `${year}-${month}`;
-            dateInputEl.value = `${year}-${month}-${day}`;
-            groceryDateInputEl.value = `${year}-${month}-${day}`;
-        }
-
         function loadLocalCategories() {
             try {
                 const rawCats = localStorage.getItem(CATEGORIES_STORAGE_KEY);
@@ -1637,6 +1462,275 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
             } catch (e) {}
         }
+
+        // ==========================================
+        // 9.5 SAO LƯU CỤC BỘ, ĐỒNG BỘ SUPABASE & KHÓA PIN
+        // ==========================================
+        function loadLocalBackupData() {
+            try {
+                const rawTx = localStorage.getItem(LOCAL_TX_BACKUP_KEY);
+                if (rawTx) {
+                    const parsedTx = JSON.parse(rawTx);
+                    if (Array.isArray(parsedTx)) {
+                        transactions = parsedTx;
+                    }
+                }
+            } catch (e) {}
+
+            try {
+                const rawGrocery = localStorage.getItem(LOCAL_GROCERY_BACKUP_KEY);
+                if (rawGrocery) {
+                    const parsedGrocery = JSON.parse(rawGrocery);
+                    if (Array.isArray(parsedGrocery)) {
+                        groceryItems = parsedGrocery;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function saveLocalBackupData() {
+            try {
+                localStorage.setItem(LOCAL_TX_BACKUP_KEY, JSON.stringify(transactions));
+                localStorage.setItem(LOCAL_GROCERY_BACKUP_KEY, JSON.stringify(groceryItems));
+            } catch (e) {}
+        }
+
+        function updateConnectionBadges(connected, errorMsg = '') {
+            isCloudAvailable = !!connected;
+            lastCloudErrorMessage = errorMsg || '';
+
+            if (offlineBadgeEl) {
+                if (isCloudAvailable) {
+                    offlineBadgeEl.classList.add('hidden');
+                    offlineBadgeEl.classList.remove('inline-flex');
+                } else {
+                    offlineBadgeEl.classList.remove('hidden');
+                    offlineBadgeEl.classList.add('inline-flex');
+                }
+            }
+
+            if (cloudStatusPillEl) {
+                if (isCloudAvailable) {
+                    cloudStatusPillEl.textContent = 'Đã kết nối Cloud';
+                    cloudStatusPillEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/25';
+                } else {
+                    cloudStatusPillEl.textContent = 'Chế độ cục bộ';
+                    cloudStatusPillEl.className = 'text-[11px] font-medium px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/25';
+                }
+            }
+
+            if (sbErrorDetailEl) {
+                if (!isCloudAvailable && lastCloudErrorMessage) {
+                    sbErrorDetailEl.textContent = `Chi tiết lỗi: ${lastCloudErrorMessage}`;
+                    sbErrorDetailEl.classList.remove('hidden');
+                } else {
+                    sbErrorDetailEl.classList.add('hidden');
+                }
+            }
+        }
+
+        async function fetchAllFromSupabase(silent = true) {
+            setSyncing(true);
+            try {
+                const [groceryData, txData] = await Promise.all([
+                    supabaseRestRequest('tien_cho', 'GET', 'select=*&order=ngay.desc,created_at.desc'),
+                    supabaseRestRequest('giao_dich', 'GET', 'select=*&order=ngay.desc,created_at.desc')
+                ]);
+
+                if (Array.isArray(groceryData)) {
+                    groceryItems = groceryData.map(row => ({
+                        id: row.id,
+                        amount: Number(row.so_tien) || 0,
+                        buyer: normalizeBuyerName(row.nguoi_mua),
+                        date: row.ngay,
+                        note: row.ghi_chu || '',
+                        receiptImage: row.anh_hoa_don || '',
+                        createdAt: row.created_at || ''
+                    }));
+                }
+
+                if (Array.isArray(txData)) {
+                    transactions = txData.map(row => ({
+                        id: row.id,
+                        type: row.loai,
+                        amount: Number(row.so_tien) || 0,
+                        category: row.danh_muc,
+                        note: row.ghi_chu || '',
+                        date: row.ngay,
+                        createdAt: row.created_at || ''
+                    }));
+                }
+
+                saveLocalBackupData();
+                updateConnectionBadges(true, '');
+                renderGroceryView();
+                if (isPersonalUnlocked) {
+                    renderDashboard();
+                }
+            } catch (err) {
+                updateConnectionBadges(false, err.message || 'Không thể kết nối Supabase');
+                if (!silent) {
+                    showToast(err.message || 'Lỗi kết nối Supabase!', 'error');
+                }
+            } finally {
+                setSyncing(false);
+            }
+        }
+
+        function getStoredPin() {
+            try {
+                const saved = localStorage.getItem(PIN_STORAGE_KEY);
+                if (saved && /^\d{6}$/.test(saved)) return saved;
+            } catch (e) {}
+            return DEFAULT_PIN;
+        }
+
+        function switchTab(tabName) {
+            if (!isPersonalUnlocked && tabName !== 'grocery') {
+                tabName = 'grocery';
+            }
+            activeTab = tabName;
+
+            navTabButtons.forEach(btn => {
+                const isTarget = btn.dataset.tab === tabName;
+                btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+                if (isTarget) {
+                    btn.classList.remove('text-slate-400', 'hover:text-slate-200', 'border-transparent');
+                    btn.classList.add('bg-surface-elevated', 'text-slate-100', 'border-white/[0.1]');
+                } else {
+                    btn.classList.add('text-slate-400', 'hover:text-slate-200', 'border-transparent');
+                    btn.classList.remove('bg-surface-elevated', 'text-slate-100', 'border-white/[0.1]');
+                }
+            });
+
+            tabPanels.forEach(panel => {
+                if (panel.id === `tab-${tabName}`) {
+                    panel.classList.remove('hidden');
+                } else {
+                    panel.classList.add('hidden');
+                }
+            });
+
+            if (tabName === 'grocery') {
+                renderGroceryView();
+            } else if (tabName === 'add' || tabName === 'stats') {
+                renderDashboard();
+            } else if (tabName === 'categories') {
+                renderCategoryManager();
+            }
+        }
+
+        function applyAccessMode() {
+            if (isPersonalUnlocked) {
+                modeSubtitleEl.textContent = 'Đã mở khóa • Toàn quyền cá nhân';
+                pinLockIconEl.innerHTML = VECTOR_ICONS.lockOpen;
+                pinLockLabelEl.textContent = 'Khóa lại';
+                pinLockToggleBtn.title = 'Khóa chế độ cá nhân';
+
+                mainNavBarEl.classList.remove('grid-cols-1');
+                mainNavBarEl.classList.add('grid-cols-4');
+                privateTabButtons.forEach(btn => {
+                    btn.classList.remove('hidden');
+                    btn.classList.add('flex');
+                });
+            } else {
+                modeSubtitleEl.textContent = 'Chế độ dùng chung • Tiền chợ';
+                pinLockIconEl.innerHTML = VECTOR_ICONS.lockClosed;
+                pinLockLabelEl.textContent = 'Mở khóa';
+                pinLockToggleBtn.title = 'Mở khóa tài khoản cá nhân';
+
+                mainNavBarEl.classList.remove('grid-cols-4');
+                mainNavBarEl.classList.add('grid-cols-1');
+                privateTabButtons.forEach(btn => {
+                    btn.classList.add('hidden');
+                    btn.classList.remove('flex');
+                });
+
+                if (activeTab !== 'grocery') {
+                    switchTab('grocery');
+                }
+            }
+        }
+
+        navTabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+            });
+        });
+
+        pinLockToggleBtn.addEventListener('click', () => {
+            if (isPersonalUnlocked) {
+                isPersonalUnlocked = false;
+                applyAccessMode();
+                showToast('Đã khóa tài khoản cá nhân!', 'success');
+            } else {
+                pinCodeInputEl.value = '';
+                pinChangeFormEl.classList.add('hidden');
+                pinModalEl.classList.remove('hidden');
+                pinModalEl.classList.add('flex');
+                setTimeout(() => pinCodeInputEl.focus(), 50);
+            }
+        });
+
+        closePinModalBtn.addEventListener('click', () => {
+            pinModalEl.classList.add('hidden');
+            pinModalEl.classList.remove('flex');
+        });
+
+        pinModalEl.addEventListener('click', (e) => {
+            if (e.target === pinModalEl) {
+                pinModalEl.classList.add('hidden');
+                pinModalEl.classList.remove('flex');
+            }
+        });
+
+        toggleChangePinBtn.addEventListener('click', () => {
+            pinChangeFormEl.classList.toggle('hidden');
+            if (!pinChangeFormEl.classList.contains('hidden')) {
+                oldPinInputEl.focus();
+            }
+        });
+
+        pinVerifyFormEl.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredPin = pinCodeInputEl.value.trim();
+            if (enteredPin === getStoredPin()) {
+                isPersonalUnlocked = true;
+                pinModalEl.classList.add('hidden');
+                pinModalEl.classList.remove('flex');
+                applyAccessMode();
+                switchTab('add');
+                showToast('Đã mở khóa tài khoản cá nhân!', 'success');
+            } else {
+                showToast('Mã PIN không chính xác!', 'error');
+                pinCodeInputEl.value = '';
+                pinCodeInputEl.focus();
+            }
+        });
+
+        pinChangeFormEl.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldPin = oldPinInputEl.value.trim();
+            const newPin = newPinInputEl.value.trim();
+
+            if (oldPin !== getStoredPin()) {
+                showToast('Mã PIN hiện tại không đúng!', 'error');
+                return;
+            }
+            if (!/^\d{6}$/.test(newPin)) {
+                showToast('Mã PIN mới phải gồm đúng 6 chữ số!', 'warning');
+                return;
+            }
+
+            try {
+                localStorage.setItem(PIN_STORAGE_KEY, newPin);
+            } catch (err) {}
+
+            oldPinInputEl.value = '';
+            newPinInputEl.value = '';
+            pinChangeFormEl.classList.add('hidden');
+            showToast('Đã cập nhật mã PIN mới!', 'success');
+        });
 
         // ==========================================
         // 10. TAB TIỀN CHỢ (NÉN ẢNH + SUPABASE + REALTIME MTD)
@@ -2306,7 +2400,6 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
                 renderCategoryGrid(selectedType);
                 renderDashboard();
-                renderRecentTransactionsInAddTab();
                 setSyncing(false);
                 showToast(savedToCloud ? 'Đã đồng bộ giao dịch lên đám mây!' : 'Đã lưu giao dịch vào máy!', 'success');
             }
@@ -2479,10 +2572,12 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
         function renderDashboard() {
             const selectedMonth = monthFilterEl.value;
-            if (selectedMonth && selectedMonthBadgeEl) {
-                const [y, m] = selectedMonth.split('-');
-                selectedMonthBadgeEl.textContent = `Tháng ${m}/${y}`;
-            }
+            const monthLabel = selectedMonth
+                ? `Tháng ${selectedMonth.split('-')[1]}/${selectedMonth.split('-')[0]}`
+                : 'Tháng hiện tại';
+
+            if (selectedMonthBadgeEl) selectedMonthBadgeEl.textContent = monthLabel;
+            if (addTabMonthBadgeEl) addTabMonthBadgeEl.textContent = monthLabel;
 
             const filtered = getFilteredTransactions();
 
@@ -2513,15 +2608,29 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
                 totalBalanceEl.classList.add('text-slate-100');
             }
 
+            // Cập nhật thẻ tổng hợp Thu / Chi tháng ngay tại Tab Nhập
+            if (addTabMonthIncomeEl) addTabMonthIncomeEl.textContent = formatCurrency(totalIncome);
+            if (addTabMonthExpenseEl) addTabMonthExpenseEl.textContent = formatCurrency(totalExpense);
+            if (addTabMonthBalanceEl) {
+                addTabMonthBalanceEl.textContent = formatCurrency(balance);
+                if (balance < 0) {
+                    addTabMonthBalanceEl.classList.remove('text-slate-100');
+                    addTabMonthBalanceEl.classList.add('text-accent-expense');
+                } else {
+                    addTabMonthBalanceEl.classList.remove('text-accent-expense');
+                    addTabMonthBalanceEl.classList.add('text-slate-100');
+                }
+            }
+
             renderExpenseChart(expenseByCategory, totalExpense);
             renderTransactionList(filtered);
             renderRecentTransactionsInAddTab();
+            renderTransactionPastMonths(selectedMonth);
         }
 
         function renderRecentTransactionsInAddTab() {
             if (!recentTxListEl) return;
             const filtered = getFilteredTransactions();
-            const recentSlice = filtered.slice(0, 8);
 
             if (recentTxBadgeEl) {
                 recentTxBadgeEl.textContent = `${filtered.length} mục`;
@@ -2531,18 +2640,18 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             const todayCount = todayStr ? filtered.filter(tx => tx.date === todayStr).length : 0;
             if (recentTxSubtitleEl) {
                 recentTxSubtitleEl.textContent = todayStr
-                    ? `Ngày ${formatDateDisplay(todayStr)} đã nhập ${todayCount} giao dịch`
-                    : 'Hiển thị các khoản mới nhất trong tháng';
+                    ? `Ngày ${formatDateDisplay(todayStr)} đã nhập ${todayCount} giao dịch • Tháng có ${filtered.length} mục`
+                    : 'Hiển thị các khoản đã lưu trong tháng';
             }
 
-            if (recentSlice.length === 0) {
+            if (filtered.length === 0) {
                 recentTxEmptyEl.classList.remove('hidden');
                 recentTxListEl.innerHTML = '';
                 return;
             }
 
             recentTxEmptyEl.classList.add('hidden');
-            recentTxListEl.innerHTML = recentSlice.map(tx => {
+            recentTxListEl.innerHTML = filtered.map(tx => {
                 const isIncome = tx.type === 'income';
                 const iconKey = getCategoryIconKey(tx.category, tx.type);
                 const style = CATEGORY_ACCENT_STYLES[iconKey] || CATEGORY_ACCENT_STYLES.tag;
@@ -2585,6 +2694,81 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             }).join('');
         }
 
+        function renderTransactionPastMonths(currentSelectedMonth) {
+            if (!txPastMonthsCardEl || !txPastMonthsListEl) return;
+
+            const monthlyMap = {};
+            transactions.forEach(tx => {
+                if (!tx.date || tx.date.length < 7) return;
+                const ym = tx.date.substring(0, 7);
+
+                if (!monthlyMap[ym]) {
+                    monthlyMap[ym] = { income: 0, expense: 0, count: 0 };
+                }
+                monthlyMap[ym].count += 1;
+                if (tx.type === 'income') monthlyMap[ym].income += tx.amount;
+                else monthlyMap[ym].expense += tx.amount;
+            });
+
+            const sortedMonths = Object.keys(monthlyMap).sort((a, b) => b.localeCompare(a));
+
+            txPastMonthsCardEl.classList.remove('hidden');
+            txPastMonthsCountEl.textContent = `${sortedMonths.length} tháng`;
+
+            if (sortedMonths.length === 0) {
+                if (txPastMonthsEmptyEl) txPastMonthsEmptyEl.classList.remove('hidden');
+                txPastMonthsListEl.innerHTML = '';
+                return;
+            }
+
+            if (txPastMonthsEmptyEl) txPastMonthsEmptyEl.classList.add('hidden');
+
+            txPastMonthsListEl.innerHTML = sortedMonths.map(ym => {
+                const stats = monthlyMap[ym];
+                const netBalance = stats.income - stats.expense;
+                const netColorClass = netBalance < 0 ? 'text-accent-expense' : 'text-slate-100';
+                const [y, m] = ym.split('-');
+                const isCurrentSelected = ym === currentSelectedMonth;
+                const activeRowCls = isCurrentSelected
+                    ? 'bg-teal-500/10 border border-teal-400/25 px-3 mx-0'
+                    : 'hover:bg-white/[0.04] active:bg-white/[0.07] px-2 -mx-2';
+
+                return `
+                    <button type="button" onclick="selectTransactionMonth('${escapeHTML(ym)}')"
+                        class="w-full py-3.5 rounded-xl ${activeRowCls} flex items-center justify-between gap-3 text-left transition-colors group">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-sm font-semibold text-slate-100 group-hover:text-teal-300 transition-colors">Tháng ${m}/${y}</span>
+                                <span class="text-[11px] text-slate-400 bg-white/[0.04] px-2 py-0.5 rounded-md">${stats.count} giao dịch</span>
+                                ${isCurrentSelected ? '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300">Đang xem</span>' : ''}
+                            </div>
+                            <div class="flex items-center gap-2.5 text-xs text-slate-400 flex-wrap">
+                                <span class="text-accent-income">Thu: +${formatCurrency(stats.income)}</span>
+                                <span class="text-slate-600">•</span>
+                                <span class="text-accent-expense">Chi: -${formatCurrency(stats.expense)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="font-semibold text-sm sm:text-base ${netColorClass} tabular-nums">${formatCurrency(netBalance)}</span>
+                            <svg class="w-4 h-4 text-slate-500 group-hover:text-teal-300 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.selectTransactionMonth = function(yearMonth) {
+            if (!yearMonth) return;
+            monthFilterEl.value = yearMonth;
+            renderGroceryView();
+            if (isPersonalUnlocked) {
+                renderDashboard();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
         window.openDeleteTransactionModal = function(id) {
             openConfirmModal(
                 'Xóa giao dịch',
@@ -2608,14 +2792,307 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
         };
 
         // ==========================================
-        // 14. XUẤT FILE CSV (EXCEL) & BỘ LỌC THÁNG
+        // 13. RENDER THỐNG KÊ (THÁNG & QUÝ), BIỂU ĐỒ & LỊCH SỬ CÁ NHÂN
         // ==========================================
-        exportCsvBtn.addEventListener('click', () => {
-            const filtered = getFilteredTransactions();
+        function getQuarterMonths(quarterKey) {
+            if (quarterKey === 'Q1') return ['01', '02', '03'];
+            if (quarterKey === 'Q2') return ['04', '05', '06'];
+            if (quarterKey === 'Q3') return ['07', '08', '09'];
+            if (quarterKey === 'Q4') return ['10', '11', '12'];
+            return [];
+        }
+
+        function updateStatsPeriodButtonsUI() {
+            statsPeriodButtons.forEach(btn => {
+                const isTarget = btn.dataset.period === statsPeriodMode;
+                if (isTarget) {
+                    btn.classList.remove('text-slate-400', 'hover:text-slate-200', 'border-transparent');
+                    btn.classList.add('bg-surface-elevated', 'text-slate-100', 'border-white/[0.1]');
+                } else {
+                    btn.classList.add('text-slate-400', 'hover:text-slate-200', 'border-transparent');
+                    btn.classList.remove('bg-surface-elevated', 'text-slate-100', 'border-white/[0.1]');
+                }
+            });
+        }
+
+        statsPeriodButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                statsPeriodMode = btn.dataset.period || 'month';
+                updateStatsPeriodButtonsUI();
+                renderDashboard();
+            });
+        });
+
+        function getFilteredTransactionsForMonth(selectedMonth) {
+            return transactions
+                .filter(tx => tx.date && tx.date.startsWith(selectedMonth))
+                .sort(compareByDateAndOrder);
+        }
+
+        function getFilteredTransactionsForStats() {
+            const selectedMonth = monthFilterEl.value || getCurrentSystemYearMonth();
+            const yearStr = selectedMonth.split('-')[0];
+
+            if (statsPeriodMode === 'month') {
+                return getFilteredTransactionsForMonth(selectedMonth);
+            }
+
+            const qMonths = getQuarterMonths(statsPeriodMode);
+            return transactions
+                .filter(tx => {
+                    if (!tx.date || tx.date.length < 7) return false;
+                    const [y, m] = tx.date.split('-');
+                    return y === yearStr && qMonths.includes(m);
+                })
+                .sort(compareByDateAndOrder);
+        }
+
+        function renderDashboard() {
+            const selectedMonth = monthFilterEl.value || getCurrentSystemYearMonth();
+            const [yearStr, monthStr] = selectedMonth.split('-');
+            const monthLabel = `Tháng ${monthStr}/${yearStr}`;
+
+            let statsBadgeLabel = monthLabel;
+            if (statsPeriodMode !== 'month') {
+                const qNum = statsPeriodMode.replace('Q', '');
+                const qMonths = getQuarterMonths(statsPeriodMode);
+                statsBadgeLabel = `Quý ${qNum}/${yearStr} (T${qMonths[0]}–T${qMonths[2]})`;
+            }
+
+            if (selectedMonthBadgeEl) selectedMonthBadgeEl.textContent = statsBadgeLabel;
+            if (statsPeriodTitleEl) {
+                statsPeriodTitleEl.textContent = statsPeriodMode === 'month' ? 'Số Dư Trong Tháng' : 'Số Dư Trong Quý';
+            }
+            if (addTabMonthBadgeEl) addTabMonthBadgeEl.textContent = monthLabel;
+
+            // Tính số liệu riêng của tháng cho Tab Nhập
+            const monthFiltered = getFilteredTransactionsForMonth(selectedMonth);
+            let monthIncome = 0;
+            let monthExpense = 0;
+            monthFiltered.forEach(tx => {
+                if (tx.type === 'income') monthIncome += tx.amount;
+                else monthExpense += tx.amount;
+            });
+            const monthBalance = monthIncome - monthExpense;
+
+            if (addTabMonthIncomeEl) addTabMonthIncomeEl.textContent = formatCurrency(monthIncome);
+            if (addTabMonthExpenseEl) addTabMonthExpenseEl.textContent = formatCurrency(monthExpense);
+            if (addTabMonthBalanceEl) {
+                addTabMonthBalanceEl.textContent = formatCurrency(monthBalance);
+                if (monthBalance < 0) {
+                    addTabMonthBalanceEl.classList.remove('text-slate-100');
+                    addTabMonthBalanceEl.classList.add('text-accent-expense');
+                } else {
+                    addTabMonthBalanceEl.classList.remove('text-accent-expense');
+                    addTabMonthBalanceEl.classList.add('text-slate-100');
+                }
+            }
+
+            // Tính số liệu theo Tháng hoặc Quý đang chọn cho Tab Thống Kê
+            const statsFiltered = getFilteredTransactionsForStats();
+            let totalIncome = 0;
+            let totalExpense = 0;
+            const expenseByCategory = {};
+
+            statsFiltered.forEach(tx => {
+                if (tx.type === 'income') {
+                    totalIncome += tx.amount;
+                } else {
+                    totalExpense += tx.amount;
+                    expenseByCategory[tx.category] = (expenseByCategory[tx.category] || 0) + tx.amount;
+                }
+            });
+
+            const balance = totalIncome - totalExpense;
+
+            totalIncomeEl.textContent = formatCurrency(totalIncome);
+            totalExpenseEl.textContent = formatCurrency(totalExpense);
+            totalBalanceEl.textContent = formatCurrency(balance);
+
+            if (balance < 0) {
+                totalBalanceEl.classList.remove('text-slate-100');
+                totalBalanceEl.classList.add('text-accent-expense');
+            } else {
+                totalBalanceEl.classList.remove('text-accent-expense');
+                totalBalanceEl.classList.add('text-slate-100');
+            }
+
+            renderExpenseChart(expenseByCategory, totalExpense);
+            renderTransactionList(statsFiltered);
+            renderRecentTransactionsInAddTab();
+            renderTransactionPastMonths(selectedMonth);
+        }
+
+        function renderRecentTransactionsInAddTab() {
+            if (!recentTxListEl) return;
+            const selectedMonth = monthFilterEl.value || getCurrentSystemYearMonth();
+            const filtered = getFilteredTransactionsForMonth(selectedMonth);
+
+            if (recentTxBadgeEl) {
+                recentTxBadgeEl.textContent = `${filtered.length} mục`;
+            }
+
+            const todayStr = dateInputEl ? dateInputEl.value : '';
+            const todayCount = todayStr ? filtered.filter(tx => tx.date === todayStr).length : 0;
+            if (recentTxSubtitleEl) {
+                recentTxSubtitleEl.textContent = todayStr
+                    ? `Ngày ${formatDateDisplay(todayStr)} đã nhập ${todayCount} giao dịch • Tháng có ${filtered.length} mục`
+                    : 'Hiển thị các khoản đã lưu trong tháng';
+            }
+
             if (filtered.length === 0) {
-                showToast('Không có dữ liệu trong tháng để xuất!', 'warning');
+                recentTxEmptyEl.classList.remove('hidden');
+                recentTxListEl.innerHTML = '';
                 return;
             }
+
+            recentTxEmptyEl.classList.add('hidden');
+            recentTxListEl.innerHTML = filtered.map(tx => {
+                const isIncome = tx.type === 'income';
+                const iconKey = getCategoryIconKey(tx.category, tx.type);
+                const style = CATEGORY_ACCENT_STYLES[iconKey] || CATEGORY_ACCENT_STYLES.tag;
+                const amountTextClass = isIncome ? 'text-accent-income' : 'text-accent-expense';
+                const sign = isIncome ? '+' : '-';
+                const isSelectedDate = todayStr && tx.date === todayStr;
+
+                return `
+                    <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl border ${style.bg} ${style.text} flex items-center justify-center shrink-0">
+                                ${VECTOR_ICONS[iconKey] || VECTOR_ICONS.tag}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="font-medium text-slate-100 text-sm truncate">${escapeHTML(tx.category)}</p>
+                                    ${isSelectedDate ? '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-400/20 shrink-0">Đã lưu</span>' : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5 text-xs text-slate-400 mt-0.5">
+                                    <span class="shrink-0">${formatDateDisplay(tx.date)}</span>
+                                    ${tx.note ? `<span class="text-slate-600">•</span><span class="truncate text-slate-400">${escapeHTML(tx.note)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="font-semibold text-xs sm:text-sm ${amountTextClass} tabular-nums">
+                                ${sign}${formatCurrency(tx.amount)}
+                            </span>
+                            <button type="button" onclick="openDeleteTransactionModal('${escapeHTML(String(tx.id))}')" title="Xóa giao dịch"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 active:scale-90 transition-all">
+                                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderExpenseChart(expenseByCategory, totalExpense) {
+            const canvas = document.getElementById('expense-chart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            if (expenseChartInstance) {
+                expenseChartInstance.destroy();
+                expenseChartInstance = null;
+            }
+
+            const entries = Object.entries(expenseByCategory).sort((a, b) => b[1] - a[1]);
+
+            if (entries.length === 0 || totalExpense <= 0) {
+                chartEmptyStateEl.classList.remove('hidden');
+                chartEmptyStateEl.classList.add('flex');
+                canvas.classList.add('opacity-0');
+                return;
+            }
+
+            chartEmptyStateEl.classList.add('hidden');
+            chartEmptyStateEl.classList.remove('flex');
+            canvas.classList.remove('opacity-0');
+
+            const labels = entries.map(entry => entry[0]);
+            const dataValues = entries.map(entry => entry[1]);
+            const bgColors = labels.map((_, idx) => CHART_PALETTE[idx % CHART_PALETTE.length]);
+
+            expenseChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: dataValues,
+                        backgroundColor: bgColors,
+                        borderColor: '#1E293B',
+                        borderWidth: 2.5,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 14,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                color: '#CBD5E1',
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 12,
+                                    weight: '500'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0F172A',
+                            titleColor: '#F8FAFC',
+                            bodyColor: '#E2E8F0',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.raw || 0;
+                                    const pct = totalExpense > 0 ? ((val / totalExpense) * 100).toFixed(1) : 0;
+                                    return ` ${formatCurrency(val)} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        monthFilterEl.addEventListener('change', () => {
+            renderGroceryView();
+            if (isPersonalUnlocked) {
+                renderDashboard();
+            }
+        });
+
+        dateInputEl.addEventListener('change', () => {
+            renderRecentTransactionsInAddTab();
+        });
+
+        // ==========================================
+        // 14. XUẤT FILE CSV (EXCEL) & DANH SÁCH GIAO DỊCH
+        // ==========================================
+        exportCsvBtn.addEventListener('click', () => {
+            const filtered = getFilteredTransactionsForStats();
+            if (filtered.length === 0) {
+                showToast('Không có dữ liệu trong kỳ để xuất!', 'warning');
+                return;
+            }
+
+            const selectedMonth = monthFilterEl.value || getCurrentSystemYearMonth();
+            const yearStr = selectedMonth.split('-')[0];
+            const periodTag = statsPeriodMode === 'month' ? selectedMonth : `${yearStr}_${statsPeriodMode}`;
 
             const headers = ['Ngày', 'Loại giao dịch', 'Danh mục', 'Số tiền (VNĐ)', 'Ghi chú'];
             const rows = filtered.map(tx => {
@@ -2637,100 +3114,18 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
 
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `TaiChinhCaNhan_${monthFilterEl.value}.csv`);
+            link.setAttribute('download', `TaiChinhCaNhan_${periodTag}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
 
-            showToast(`Đã xuất file TaiChinhCaNhan_${monthFilterEl.value}.csv`, 'success');
+            showToast(`Đã xuất file TaiChinhCaNhan_${periodTag}.csv`, 'success');
         });
-
-        monthFilterEl.addEventListener('change', () => {
-            renderGroceryView();
-            if (isPersonalUnlocked) {
-                renderDashboard();
-            }
-        });
-
-        dateInputEl.addEventListener('change', () => {
-            renderRecentTransactionsInAddTab();
-        });
-
-        // ==========================================
-        // 15. BIỂU ĐỒ TRÒN & DANH SÁCH LỊCH SỬ CHI TIẾT
-        // ==========================================
-        function renderExpenseChart(expenseByCategory, totalExpense) {
-            const canvas = document.getElementById('expense-chart');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            const labels = Object.keys(expenseByCategory);
-            const dataValues = Object.values(expenseByCategory);
-
-            if (expenseChartInstance) {
-                expenseChartInstance.destroy();
-                expenseChartInstance = null;
-            }
-
-            if (labels.length === 0 || totalExpense === 0) {
-                chartEmptyStateEl.classList.remove('hidden');
-                chartEmptyStateEl.classList.add('flex');
-                return;
-            }
-
-            chartEmptyStateEl.classList.add('hidden');
-            chartEmptyStateEl.classList.remove('flex');
-
-            expenseChartInstance = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: labels,
-                    datasets: [{
-                        data: dataValues,
-                        backgroundColor: labels.map((_, idx) => CHART_PALETTE[idx % CHART_PALETTE.length]),
-                        borderColor: '#1E293B',
-                        borderWidth: 3,
-                        hoverOffset: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '70%',
-                    plugins: {
-                        legend: {
-                            position: 'bottom',
-                            labels: {
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                padding: 14,
-                                color: '#CBD5E1',
-                                font: { family: "'Inter', sans-serif", size: 12, weight: '500' }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: '#0F172A',
-                            borderColor: 'rgba(255,255,255,0.12)',
-                            borderWidth: 1,
-                            titleColor: '#F8FAFC',
-                            bodyColor: '#CBD5E1',
-                            padding: 12,
-                            cornerRadius: 12,
-                            callbacks: {
-                                label: function(context) {
-                                    const value = context.raw || 0;
-                                    const percentage = ((value / totalExpense) * 100).toFixed(1);
-                                    return ` ${formatCurrency(value)} (${percentage}%)`;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
 
         function renderTransactionList(filteredTransactions) {
-            transactionCountEl.textContent = `${filteredTransactions.length} giao dịch trong tháng`;
+            const periodWord = statsPeriodMode === 'month' ? 'tháng' : 'quý';
+            transactionCountEl.textContent = `${filteredTransactions.length} giao dịch trong ${periodWord}`;
 
             if (filteredTransactions.length === 0) {
                 emptyStateEl.classList.remove('hidden');
@@ -2872,6 +3267,14 @@ create policy "Allow all giao_dich" on public.giao_dich for all using (true) wit
             renderCategoryGrid('expense');
             renderGroceryView();
             await fetchAllFromSupabase(true);
+
+            // Tự động làm mới khi bước sang ngày 01 của tháng mới (kiểm tra mỗi phút & khi quay lại tab)
+            setInterval(checkNewMonthRollover, 60000);
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    checkNewMonthRollover();
+                }
+            });
         }
 
         initApp();
