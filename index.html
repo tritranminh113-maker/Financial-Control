@@ -422,9 +422,9 @@
                 </div>
 
                 <!-- Thẻ Đối Soát & Chốt Sổ Tiền Chợ Tháng (Châu Nhi vs Tình) -->
-                <div id="grocery-settlement-card" class="bg-surface-card p-3.5 sm:p-4 rounded-2xl border border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                        <span id="grocery-settlement-icon" class="w-8 h-8 rounded-xl bg-teal-500/12 border border-teal-400/20 text-teal-300 flex items-center justify-center shrink-0">
+                <div id="grocery-settlement-card" class="bg-surface-card p-4 rounded-2xl border border-white/[0.08] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex items-start sm:items-center gap-3 w-full sm:flex-1 min-w-0">
+                        <span id="grocery-settlement-icon" class="w-9 h-9 rounded-xl bg-teal-500/12 border border-teal-400/20 text-teal-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
                             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M16 3h5v5"></path>
                                 <path d="M8 21H3v-5"></path>
@@ -432,26 +432,26 @@
                                 <path d="M3 21l7-7"></path>
                             </svg>
                         </span>
-                        <div class="min-w-0">
+                        <div class="flex-1 min-w-0">
                             <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Đối soát chia đôi tháng (50/50)</p>
-                            <p id="grocery-settlement-text" class="text-xs sm:text-sm font-semibold text-slate-100 mt-0.5 leading-snug">Châu Nhi và Tình đang chi bằng nhau (0 ₫)</p>
+                            <p id="grocery-settlement-text" class="text-xs sm:text-sm font-semibold text-slate-100 mt-1 leading-relaxed break-words">Châu Nhi và Tình đang chi bằng nhau (0 ₫)</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                    <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
                         <button type="button" id="record-grocery-transfer-btn"
-                            class="hidden min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/30 text-teal-200 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95">
-                            <svg class="w-3.5 h-3.5 text-teal-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            class="hidden flex-1 sm:flex-initial min-h-[38px] px-3 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/30 text-teal-200 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                            <svg class="w-3.5 h-3.5 text-teal-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="12" y1="1" x2="12" y2="23"></line>
                                 <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
                             </svg>
-                            <span id="record-grocery-transfer-label">Thanh toán bù trừ</span>
+                            <span id="record-grocery-transfer-label" class="truncate">Thanh toán bù trừ</span>
                         </button>
                         <button type="button" id="toggle-grocery-settled-btn"
-                            class="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95">
-                            <svg class="w-3.5 h-3.5 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            class="flex-1 sm:flex-initial min-h-[38px] px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                            <svg class="w-3.5 h-3.5 text-teal-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="20 6 9 17 4 12"></polyline>
                             </svg>
-                            <span id="toggle-grocery-settled-label">Chốt sổ tháng này</span>
+                            <span id="toggle-grocery-settled-label" class="truncate">Chốt sổ tháng này</span>
                         </button>
                     </div>
                 </div>
