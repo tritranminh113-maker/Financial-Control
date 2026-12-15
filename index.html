@@ -438,6 +438,14 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        <button type="button" id="record-grocery-transfer-btn"
+                            class="hidden min-h-[36px] px-3 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-400/30 text-teal-200 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95">
+                            <svg class="w-3.5 h-3.5 text-teal-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="1" x2="12" y2="23"></line>
+                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                            </svg>
+                            <span id="record-grocery-transfer-label">Thanh toán bù trừ</span>
+                        </button>
                         <button type="button" id="toggle-grocery-settled-btn"
                             class="min-h-[36px] px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-all active:scale-95">
                             <svg class="w-3.5 h-3.5 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1428,6 +1436,8 @@ grant all on table public.cai_dat to anon, authenticated;`;
         const groceryOthersSummaryEl = document.getElementById('grocery-others-summary');
         const groceryOthersDetailEl = document.getElementById('grocery-others-detail');
         const grocerySettlementTextEl = document.getElementById('grocery-settlement-text');
+        const recordGroceryTransferBtn = document.getElementById('record-grocery-transfer-btn');
+        const recordGroceryTransferLabelEl = document.getElementById('record-grocery-transfer-label');
         const toggleGrocerySettledBtn = document.getElementById('toggle-grocery-settled-btn');
         const toggleGrocerySettledLabelEl = document.getElementById('toggle-grocery-settled-label');
 
@@ -2110,7 +2120,7 @@ grant all on table public.cai_dat to anon, authenticated;`;
         }
 
         // ==========================================
-        // 8. HỆ THỐNG KHÓA PIN & CHUYỂN TAB
+        // 8. HỆ THỐNG KHÓA PIN & TỰ ĐỘNG KHÓA SAU 5 PHÚT
         // ==========================================
         function getStoredPin() {
             if (cloudSettingsCache.pin_code && /^\d{6}$/.test(cloudSettingsCache.pin_code)) {
@@ -2121,6 +2131,25 @@ grant all on table public.cai_dat to anon, authenticated;`;
                 if (saved && /^\d{6}$/.test(saved)) return saved;
             } catch (e) {}
             return DEFAULT_PIN;
+        }
+
+        function clearAutoLockTimer() {
+            if (autoLockTimerId) {
+                clearTimeout(autoLockTimerId);
+                autoLockTimerId = null;
+            }
+        }
+
+        function resetAutoLockTimer() {
+            clearAutoLockTimer();
+            if (!isPersonalUnlocked) return;
+            autoLockTimerId = setTimeout(() => {
+                if (isPersonalUnlocked) {
+                    isPersonalUnlocked = false;
+                    applyAccessMode();
+                    showToast('Đã tự động khóa khu vực cá nhân sau 5 phút không thao tác!', 'info');
+                }
+            }, AUTO_LOCK_IDLE_MS);
         }
 
         function showPinModalFeedback(msg, isError = true) {
@@ -2158,29 +2187,10 @@ grant all on table public.cai_dat to anon, authenticated;`;
             pinModalEl.classList.remove('flex');
         }
 
-        function clearAutoLockTimer() {
-            if (autoLockTimerId) {
-                clearTimeout(autoLockTimerId);
-                autoLockTimerId = null;
-            }
-        }
-
-        function resetAutoLockTimer() {
-            clearAutoLockTimer();
-            if (!isPersonalUnlocked) return;
-            autoLockTimerId = setTimeout(() => {
-                if (isPersonalUnlocked) {
-                    isPersonalUnlocked = false;
-                    applyAccessMode();
-                    showToast('Đã tự động khóa khu vực cá nhân sau 5 phút không thao tác!', 'info');
-                }
-            }, AUTO_LOCK_IDLE_MS);
-        }
-
         function applyAccessMode() {
             if (isPersonalUnlocked) {
                 resetAutoLockTimer();
-                appModeSubtitleEl.textContent = 'Đã mở khóa • Tự khóa sau 5p';
+                appModeSubtitleEl.textContent = 'Đã mở khóa • Toàn quyền cá nhân';
                 pinLockLabelEl.textContent = 'Khóa lại';
                 pinLockIconWrapEl.className = 'text-teal-400';
                 pinLockIconWrapEl.innerHTML = `
@@ -2218,6 +2228,9 @@ grant all on table public.cai_dat to anon, authenticated;`;
                 return;
             }
             activeTab = tabName;
+            if (isPersonalUnlocked) {
+                resetAutoLockTimer();
+            }
 
             navTabBtns.forEach(btn => {
                 const isSelected = btn.dataset.tab === tabName;
@@ -2276,7 +2289,7 @@ grant all on table public.cai_dat to anon, authenticated;`;
                 closePinModal();
                 applyAccessMode();
                 switchTab('add');
-                showToast('Đã mở khóa khu vực cá nhân!', 'success');
+                showToast('Đã mở khóa khu vực cá nhân (Tự khóa sau 5 phút)!', 'success');
             } else {
                 showPinModalFeedback('Mã PIN không chính xác, vui lòng thử lại!', true);
                 pinInputEl.value = '';
@@ -2327,7 +2340,7 @@ grant all on table public.cai_dat to anon, authenticated;`;
         });
 
         // ==========================================
-        // 9. TAB TIỀN CHỢ (NÉN ẢNH + SUPABASE + SỬA + BÙ TRỪ + LỊCH SỬ)
+        // 9. TAB TIỀN CHỢ (SỬA NHANH + BÙ TRỪ + ĐỐI SOÁT + LỊCH SỬ)
         // ==========================================
         groceryAmountInputEl.addEventListener('input', (e) => {
             e.target.value = formatNumberInput(e.target.value);
@@ -2493,7 +2506,8 @@ grant all on table public.cai_dat to anon, authenticated;`;
                     date: dateVal,
                     note: noteVal,
                     receiptImage: compressedReceiptBase64 || '',
-                    createdAt: newRow?.created_at || nowIso
+                    createdAt: newRow?.created_at || nowIso,
+                    localOrder: (groceryItems[0]?.localOrder || 0) + 1
                 });
                 updateConnectionBadges(true, '');
                 showToast('Đã lưu khoản đi chợ lên đám mây!', 'success');
@@ -2505,7 +2519,8 @@ grant all on table public.cai_dat to anon, authenticated;`;
                     date: dateVal,
                     note: noteVal,
                     receiptImage: compressedReceiptBase64 || '',
-                    createdAt: nowIso
+                    createdAt: nowIso,
+                    localOrder: (groceryItems[0]?.localOrder || 0) + 1
                 });
                 updateConnectionBadges(false, err.message || '');
                 showToast('Đã lưu cục bộ (chưa đồng bộ Cloud)!', 'warning');
@@ -2528,6 +2543,97 @@ grant all on table public.cai_dat to anon, authenticated;`;
                 renderGroceryView();
             }
         });
+
+        // Mở & Lưu Modal Sửa Hóa Đơn Tiền Chợ
+        window.openEditGroceryModal = function(id) {
+            const target = groceryItems.find(item => String(item.id) === String(id));
+            if (!target) return;
+            editGroceryIdEl.value = target.id;
+            editGroceryAmountEl.value = formatNumberInput(target.amount);
+            const buyerNorm = normalizeBuyerName(target.buyer);
+            if (buyerNorm === 'Châu Nhi' || buyerNorm === 'Tình') {
+                editGroceryBuyerEl.value = buyerNorm;
+            } else {
+                editGroceryBuyerEl.value = 'Khác';
+            }
+            editGroceryDateEl.value = target.date || getTodayFormatted();
+            editGroceryNoteEl.value = target.note || '';
+
+            editGroceryModalEl.classList.remove('hidden');
+            editGroceryModalEl.classList.add('flex');
+            setTimeout(() => editGroceryAmountEl.focus(), 60);
+        };
+
+        function closeEditGroceryModal() {
+            editGroceryModalEl.classList.add('hidden');
+            editGroceryModalEl.classList.remove('flex');
+        }
+
+        if (editGroceryAmountEl) {
+            editGroceryAmountEl.addEventListener('input', (e) => {
+                e.target.value = formatNumberInput(e.target.value);
+            });
+        }
+        if (closeEditGroceryBtn) closeEditGroceryBtn.addEventListener('click', closeEditGroceryModal);
+        if (cancelEditGroceryBtn) cancelEditGroceryBtn.addEventListener('click', closeEditGroceryModal);
+        if (editGroceryModalEl) {
+            editGroceryModalEl.addEventListener('click', (e) => {
+                if (e.target === editGroceryModalEl) closeEditGroceryModal();
+            });
+        }
+
+        if (editGroceryFormEl) {
+            editGroceryFormEl.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const targetId = String(editGroceryIdEl.value);
+                const newAmount = parseFormattedNumber(editGroceryAmountEl.value);
+                if (!newAmount || newAmount <= 0) {
+                    showToast('Số tiền phải lớn hơn 0!', 'warning');
+                    return;
+                }
+                const newBuyer = editGroceryBuyerEl.value;
+                const newDate = editGroceryDateEl.value || getTodayFormatted();
+                const newNote = editGroceryNoteEl.value.trim();
+
+                const idx = groceryItems.findIndex(item => String(item.id) === targetId);
+                if (idx === -1) return;
+
+                const backupItem = { ...groceryItems[idx] };
+                groceryItems[idx] = {
+                    ...groceryItems[idx],
+                    amount: newAmount,
+                    buyer: newBuyer,
+                    date: newDate,
+                    note: newNote
+                };
+                saveLocalBackupData();
+                closeEditGroceryModal();
+                renderGroceryView();
+
+                if (!targetId.startsWith('local_')) {
+                    setSyncing(true);
+                    try {
+                        await supabaseRestRequest('tien_cho', 'PATCH', `id=eq.${encodeURIComponent(targetId)}`, {
+                            so_tien: newAmount,
+                            nguoi_mua: newBuyer,
+                            ngay: newDate,
+                            ghi_chu: newNote
+                        });
+                        updateConnectionBadges(true, '');
+                        showToast('Đã cập nhật hóa đơn lên đám mây!', 'success');
+                    } catch (err) {
+                        groceryItems[idx] = backupItem;
+                        saveLocalBackupData();
+                        renderGroceryView();
+                        showToast('Lỗi cập nhật trên Supabase: ' + (err.message || ''), 'error');
+                    } finally {
+                        setSyncing(false);
+                    }
+                } else {
+                    showToast('Đã cập nhật hóa đơn cục bộ!', 'success');
+                }
+            });
+        }
 
         window.deleteGroceryItem = async function(id) {
             const targetId = String(id);
@@ -2555,94 +2661,6 @@ grant all on table public.cai_dat to anon, authenticated;`;
             }
         };
 
-        // Sửa hóa đơn tiền chợ (giữ nguyên ảnh hóa đơn)
-        window.openEditGroceryModal = function(id) {
-            const found = groceryItems.find(item => String(item.id) === String(id));
-            if (!found) return;
-            editGroceryIdEl.value = found.id;
-            editGroceryAmountEl.value = formatNumberInput(found.amount);
-            const normBuyer = normalizeBuyerName(found.buyer);
-            if (normBuyer === 'Châu Nhi' || normBuyer === 'Tình') {
-                editGroceryBuyerEl.value = normBuyer;
-            } else {
-                editGroceryBuyerEl.value = 'Khác';
-            }
-            editGroceryDateEl.value = found.date || getTodayFormatted();
-            editGroceryNoteEl.value = (found.note || '').trim();
-            editGroceryModalEl.classList.remove('hidden');
-            editGroceryModalEl.classList.add('flex');
-        };
-
-        function closeEditGroceryModal() {
-            editGroceryModalEl.classList.add('hidden');
-            editGroceryModalEl.classList.remove('flex');
-        }
-
-        if (editGroceryAmountEl) {
-            editGroceryAmountEl.addEventListener('input', (e) => {
-                e.target.value = formatNumberInput(e.target.value);
-            });
-        }
-        if (closeEditGroceryBtn) closeEditGroceryBtn.addEventListener('click', closeEditGroceryModal);
-        if (cancelEditGroceryBtn) cancelEditGroceryBtn.addEventListener('click', closeEditGroceryModal);
-        if (editGroceryModalEl) {
-            editGroceryModalEl.addEventListener('click', (e) => {
-                if (e.target === editGroceryModalEl) closeEditGroceryModal();
-            });
-        }
-
-        if (editGroceryFormEl) {
-            editGroceryFormEl.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const targetId = String(editGroceryIdEl.value);
-                const idx = groceryItems.findIndex(item => String(item.id) === targetId);
-                if (idx === -1) return;
-
-                const newAmount = parseFormattedNumber(editGroceryAmountEl.value);
-                if (!newAmount || newAmount <= 0) {
-                    showToast('Số tiền phải lớn hơn 0!', 'warning');
-                    return;
-                }
-                const oldItem = { ...groceryItems[idx] };
-                const rawNote = editGroceryNoteEl.value.trim();
-                const updatedItem = {
-                    ...oldItem,
-                    amount: newAmount,
-                    buyer: editGroceryBuyerEl.value,
-                    date: editGroceryDateEl.value || oldItem.date,
-                    note: rawNote
-                };
-
-                groceryItems[idx] = updatedItem;
-                saveLocalBackupData();
-                closeEditGroceryModal();
-                renderGroceryView();
-
-                if (!targetId.startsWith('local_')) {
-                    setSyncing(true);
-                    try {
-                        await supabaseRestRequest('tien_cho', 'PATCH', `id=eq.${encodeURIComponent(targetId)}`, {
-                            so_tien: updatedItem.amount,
-                            nguoi_mua: updatedItem.buyer,
-                            ngay: updatedItem.date,
-                            ghi_chu: updatedItem.note
-                        });
-                        updateConnectionBadges(true, '');
-                        showToast('Đã cập nhật hóa đơn lên đám mây!', 'success');
-                    } catch (err) {
-                        groceryItems[idx] = oldItem;
-                        saveLocalBackupData();
-                        renderGroceryView();
-                        showToast('Lỗi cập nhật trên Supabase: ' + (err.message || ''), 'error');
-                    } finally {
-                        setSyncing(false);
-                    }
-                } else {
-                    showToast('Đã cập nhật hóa đơn cục bộ!', 'success');
-                }
-            });
-        }
-
         if (grocerySearchInputEl) {
             grocerySearchInputEl.addEventListener('input', (e) => {
                 grocerySearchQuery = e.target.value.trim().toLowerCase();
@@ -2665,22 +2683,79 @@ grant all on table public.cai_dat to anon, authenticated;`;
             });
         });
 
-        if (toggleGrocerySettledBtn) {
-            toggleGrocerySettledBtn.addEventListener('click', async () => {
+        // Ghi nhận giao dịch Thanh toán bù trừ thực tế giữa Châu Nhi & Tình
+        if (recordGroceryTransferBtn) {
+            recordGroceryTransferBtn.addEventListener('click', async () => {
                 const selectedMonth = monthFilterEl.value || getCurrentSystemYearMonth();
-                const nextState = !settledMonthsMap[selectedMonth];
-                if (nextState) {
-                    settledMonthsMap[selectedMonth] = new Date().toISOString();
-                } else {
-                    delete settledMonthsMap[selectedMonth];
+                const monthFiltered = getFilteredGroceryForMonth(selectedMonth);
+                let chauNhiSum = 0;
+                let tinhSum = 0;
+                monthFiltered.forEach(it => {
+                    const amt = Number(it.amount) || 0;
+                    const b = normalizeBuyerName(it.buyer);
+                    if (b === 'Châu Nhi') chauNhiSum += amt;
+                    else if (b === 'Tình') tinhSum += amt;
+                });
+
+                const diff = Math.abs(chauNhiSum - tinhSum);
+                const transferAmount = Math.round(diff / 2);
+                if (transferAmount <= 0) {
+                    showToast('Hai người đang chi bằng nhau, không cần bù trừ!', 'info');
+                    return;
                 }
+
+                const payer = chauNhiSum > tinhSum ? 'Tình' : 'Châu Nhi';
+                const receiver = chauNhiSum > tinhSum ? 'Châu Nhi' : 'Tình';
+                const todayStr = getTodayFormatted();
+                const targetDate = todayStr.startsWith(selectedMonth) ? todayStr : `${selectedMonth}-01`;
+                const nowIso = new Date().toISOString();
+                const noteVal = `[Bù trừ] ${payer} chuyển khoản trả lại ${receiver}`;
+
+                recordGroceryTransferBtn.disabled = true;
+                setSyncing(true);
+
+                const payload = {
+                    so_tien: transferAmount,
+                    nguoi_mua: payer,
+                    ngay: targetDate,
+                    ghi_chu: noteVal,
+                    anh_hoa_don: ''
+                };
+
                 try {
-                    localStorage.setItem(SETTLED_MONTHS_STORAGE_KEY, JSON.stringify(settledMonthsMap));
-                } catch (e) {}
-                await saveCloudSetting('settled_months_json', JSON.stringify(settledMonthsMap));
-                renderGroceryView();
-                const [y, m] = selectedMonth.split('-');
-                showToast(nextState ? `Đã chốt sổ tiền chợ tháng ${m}/${y}!` : 'Đã mở lại trạng thái chưa chốt sổ!', 'success');
+                    const inserted = await supabaseRestRequest('tien_cho', 'POST', '', payload);
+                    const newRow = Array.isArray(inserted) && inserted[0] ? inserted[0] : null;
+                    groceryItems.unshift({
+                        id: newRow ? newRow.id : 'local_' + Date.now(),
+                        amount: transferAmount,
+                        buyer: payer,
+                        date: targetDate,
+                        note: noteVal,
+                        receiptImage: '',
+                        createdAt: newRow?.created_at || nowIso,
+                        localOrder: (groceryItems[0]?.localOrder || 0) + 1
+                    });
+                    updateConnectionBadges(true, '');
+                    showToast(`Đã ghi nhận ${payer} gửi lại ${receiver} ${formatCurrency(transferAmount)}!`, 'success');
+                } catch (err) {
+                    groceryItems.unshift({
+                        id: 'local_' + Date.now(),
+                        amount: transferAmount,
+                        buyer: payer,
+                        date: targetDate,
+                        note: noteVal,
+                        receiptImage: '',
+                        createdAt: nowIso,
+                        localOrder: (groceryItems[0]?.localOrder || 0) + 1
+                    });
+                    updateConnectionBadges(false, err.message || '');
+                    showToast(`Đã ghi nhận bù trừ cục bộ ${formatCurrency(transferAmount)}!`, 'warning');
+                } finally {
+                    saveLocalBackupData();
+                    recordGroceryTransferBtn.disabled = false;
+                    setSyncing(false);
+                    renderGroceryView();
+                }
             });
         }
 
@@ -2750,28 +2825,46 @@ grant all on table public.cai_dat to anon, authenticated;`;
             let monthTotal = 0;
             let chauNhiTotal = 0;
             let tinhTotal = 0;
+            let chauNhiNet = 0;
+            let tinhNet = 0;
+            let groceryBillCount = 0;
             const othersMap = {};
 
             monthFiltered.forEach(item => {
                 const amt = Number(item.amount) || 0;
                 const buyer = normalizeBuyerName(item.buyer);
+                const isTransferItem = String(item.note || '').startsWith('[Bù trừ]');
 
-                monthTotal += amt;
-                if (buyer === 'Châu Nhi') {
-                    chauNhiTotal += amt;
-                } else if (buyer === 'Tình') {
-                    tinhTotal += amt;
+                if (!isTransferItem) {
+                    monthTotal += amt;
+                    groceryBillCount += 1;
+                    if (buyer === 'Châu Nhi') {
+                        chauNhiTotal += amt;
+                        chauNhiNet += amt;
+                    } else if (buyer === 'Tình') {
+                        tinhTotal += amt;
+                        tinhNet += amt;
+                    } else {
+                        othersMap[buyer] = (othersMap[buyer] || 0) + amt;
+                    }
                 } else {
-                    othersMap[buyer] = (othersMap[buyer] || 0) + amt;
+                    // Khoản bù trừ: người chuyển cộng thêm thực chi, người nhận trừ bớt thực chi để cân bằng 50/50
+                    if (buyer === 'Châu Nhi') {
+                        chauNhiNet += amt;
+                        tinhNet -= amt;
+                    } else if (buyer === 'Tình') {
+                        tinhNet += amt;
+                        chauNhiNet -= amt;
+                    }
                 }
             });
 
             groceryMonthTotalEl.textContent = formatCurrency(monthTotal);
-            groceryMonthCountEl.textContent = `${monthFiltered.length} hóa đơn đã ghi nhận trong kỳ`;
+            groceryMonthCountEl.textContent = `${groceryBillCount} hóa đơn đã ghi nhận trong kỳ`;
 
-            const chauNhiPct = monthTotal > 0 ? Math.round((chauNhiTotal / monthTotal) * 100) : 0;
-            const tinhPct = monthTotal > 0 ? Math.round((tinhTotal / monthTotal) * 100) : 0;
-
+            const combinedCoupleTotal = chauNhiTotal + tinhTotal;
+            const chauNhiPct = combinedCoupleTotal > 0 ? Math.round((chauNhiTotal / combinedCoupleTotal) * 100) : 0;
+            const tinhPct = combinedCoupleTotal > 0 ? Math.round((tinhTotal / combinedCoupleTotal) * 100) : 0;
             groceryChauNhiTotalEl.textContent = formatCurrency(chauNhiTotal);
             groceryChauNhiPctEl.textContent = `${chauNhiPct}%`;
             groceryChauNhiSubEl.textContent = selectedMonth === currentSystemMonth ? `Từ 01/${mStr} đến nay` : `Trong tháng ${mStr}/${yStr}`;
@@ -2792,9 +2885,9 @@ grant all on table public.cai_dat to anon, authenticated;`;
                 groceryOthersSummaryEl.classList.add('hidden');
             }
 
-            // Đối soát chia đôi 50/50 & trạng thái chốt sổ
+            // Đối soát chia đôi 50/50 (tính trên số thực chi sau khi đã trừ/cộng bù trừ) & trạng thái chốt sổ
             const isSettledMonth = !!settledMonthsMap[selectedMonth];
-            const diff = Math.abs(chauNhiTotal - tinhTotal);
+            const diff = Math.abs(chauNhiNet - tinhNet);
             const transferAmount = Math.round(diff / 2);
 
             if (grocerySettlementTextEl) {
@@ -2802,10 +2895,19 @@ grant all on table public.cai_dat to anon, authenticated;`;
                     grocerySettlementTextEl.innerHTML = `<span class="text-emerald-300">Đã chốt thanh toán tháng ${mStr}/${yStr}</span> • Chênh lệch ${formatCurrency(transferAmount)}`;
                 } else if (transferAmount === 0) {
                     grocerySettlementTextEl.textContent = 'Châu Nhi và Tình đang chi bằng nhau (0 ₫)';
-                } else if (chauNhiTotal > tinhTotal) {
+                } else if (chauNhiNet > tinhNet) {
                     grocerySettlementTextEl.innerHTML = `Châu Nhi chi nhiều hơn <span class="text-pink-300">${formatCurrency(diff)}</span> → Tình gửi lại <span class="text-teal-300">${formatCurrency(transferAmount)}</span>`;
                 } else {
                     grocerySettlementTextEl.innerHTML = `Tình chi nhiều hơn <span class="text-sky-300">${formatCurrency(diff)}</span> → Châu Nhi gửi lại <span class="text-teal-300">${formatCurrency(transferAmount)}</span>`;
+                }
+            }
+            if (recordGroceryTransferBtn && recordGroceryTransferLabelEl) {
+                if (!isSettledMonth && transferAmount > 0) {
+                    const payerName = chauNhiNet > tinhNet ? 'Tình' : 'Châu Nhi';
+                    recordGroceryTransferBtn.classList.remove('hidden');
+                    recordGroceryTransferLabelEl.textContent = `${payerName} bù trừ ${formatCurrency(transferAmount)}`;
+                } else {
+                    recordGroceryTransferBtn.classList.add('hidden');
                 }
             }
             if (toggleGrocerySettledBtn && toggleGrocerySettledLabelEl) {
